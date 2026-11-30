@@ -3,7 +3,7 @@
 A desktop YouTube downloader for Windows, macOS and Linux — built with
 Tauri 2 (Rust) + React + TypeScript.
 
-![version](https://img.shields.io/badge/version-2.2.3-00a8ff)
+![version](https://img.shields.io/badge/version-2.4.0-00a8ff)
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-00a8ff)
 
 ---
@@ -27,6 +27,7 @@ Tauri 2 (Rust) + React + TypeScript.
 - **Dark / light / system themes** in a minimal, modern interface
 - **Self-provisioning tools** — yt-dlp, ffmpeg and the Deno JavaScript runtime are fetched on first run, keeping the installer small
 - **Browser extension** — send the current page to Vidaro from Chrome, Edge or Firefox
+- **Signed automatic updates** — Vidaro checks the latest GitHub release, downloads the right package for your platform, verifies its signature and installs it with your consent
 
 ---
 
@@ -43,6 +44,11 @@ Download the installer for your platform from the
 
 yt-dlp and ffmpeg are **not** bundled. They are downloaded into the app data
 folder on first run, or from **Settings → Download tools**.
+
+Installed copies check GitHub Releases shortly after launch and every six hours.
+The update card in **Settings → General** shows the new version and release notes;
+nothing is installed until you press **Download and install**. Updates are signed
+and verified against the public key embedded in the app.
 
 ---
 
@@ -149,15 +155,27 @@ npm run tauri dev
 Requires Node.js 20+, a Rust toolchain (rustup), and Visual Studio C++ Build
 Tools on Windows.
 
+```bash
+npm run lint        # ESLint (flat config, TypeScript + React hooks)
+npm test            # Vitest + Testing Library
+npm run check       # TypeScript, no emit
+```
+
 ### Build
 
 ```bash
-npm run tauri build     # desktop installers
+npm run tauri build     # desktop installers + signed updater artifacts
 npm run ext:build       # browser extension packages
+npm run version:sync    # align every version to package.json
+npm run version:check   # fail if a version copy has drifted
 ```
 
 Desktop artifacts land in `src-tauri/target/release/bundle/`, extension
-packages in `extensions/dist/`.
+packages in `extensions/dist/`. Bundled builds sign the updater artifacts; set
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` as described
+in [Update signing](#update-signing), or use `--no-bundle` for a local compile
+check. The release workflow builds `latest.json` from the signed artifacts and
+publishes it with the installers.
 
 ---
 
@@ -195,9 +213,11 @@ together, so adding a capability never means editing unrelated modules.
 src/
 ├── App.tsx                application shell
 ├── main.tsx               React entry point
-├── lib/                   api, types, i18n, format, app-context, clipboard
+├── lib/                   api, types, i18n, format, app/updater contexts, clipboard
 ├── components/            Sidebar, Topbar, StatusBar, ContextMenu, Toast
 ├── views/                 NewDownload, Queue, History, Settings
+│   ├── queue/             row, group and grouping/menu model
+│   └── settings/          one component per settings section
 └── styles/app.css
 ```
 
@@ -244,6 +264,23 @@ unaffected.
 workflow exports them only when `APPLE_CERTIFICATE` exists (an empty value would
 make the bundler attempt an invalid signature); Tauri then signs and notarizes
 the `.app` and `.dmg`.
+
+### Update signing
+
+In-app updates use a second, separate Minisign key pair. Generate it once and
+keep the private key out of the repository:
+
+```bash
+npm run tauri -- signer generate -w ~/.tauri/vidaro.key
+```
+
+The public key goes into `plugins.updater.pubkey` in `src-tauri/tauri.conf.json`.
+Add the private key and its password as the repository secrets
+`TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The workflow
+uses them to sign the NSIS `.exe`, macOS `.app.tar.gz` and Linux `.AppImage`, then
+publishes `latest.json` beside the installers. Losing the private key means
+installed copies can no longer verify future updates; rotate it only together
+with a new public key in a release users install manually.
 
 ---
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Vidaro",
-  "version": "2.2.3",
+  "version": "2.4.0",
   "identifier": "com.akoul.yt-downloader",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -30,6 +30,7 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "createUpdaterArtifacts": true,
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -63,6 +64,17 @@
     "resources": {
       "../extensions/dist/chrome": "extensions/chrome",
       "../extensions/dist/firefox": "extensions/firefox"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEQwM0UxQjY2RkQyQTEzQUMKUldTc0V5cjlaaHMrMEgwQit6Y1JRUnkwc0p1eUxBdWZVKzh5YzNIaCthM20veEdUczloTFZ4amgK",
+      "endpoints": [
+        "https://github.com/DashAkoul/vidaro/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

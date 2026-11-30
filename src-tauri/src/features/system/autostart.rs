@@ -11,13 +11,16 @@ use std::path::PathBuf;
 use tauri::AppHandle;
 
 use crate::core::error::{AppError, AppResult};
+#[cfg(not(windows))]
+use crate::core::paths::APP_ID;
 
 /// Argument that tells the app to stay in the tray.
 pub const HIDDEN_FLAG: &str = "--hidden";
 
 /// Reverse-DNS label used for the macOS LaunchAgent and the Linux desktop entry.
+/// It intentionally matches the bundle identifier so upgrades keep their entry.
 #[cfg(not(windows))]
-const LABEL: &str = "com.akoul.yt-downloader";
+const LABEL: &str = APP_ID;
 
 fn current_exe() -> AppResult<PathBuf> {
     std::env::current_exe().map_err(|e| AppError::Io(e))

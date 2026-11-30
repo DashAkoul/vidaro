@@ -108,7 +108,7 @@
   <div class='brand'><span class='dot'></span> Vidaro</div>
   <h1>Privacy Policy</h1>
   <p class='lead'>Downloads, history, settings and cookies stay on your computer.</p>
-  <p class='meta'>Last updated: 30 November 2026 · Applies to the Vidaro desktop app and its Chrome, Edge, Brave, Vivaldi, Opera and Firefox extensions.</p>
+  <p class='meta'>Last updated: 1 December 2026 · Applies to the Vidaro desktop app and its Chrome, Edge, Brave, Vivaldi, Opera and Firefox extensions.</p>
 
   <div class='card'>
     <h2>The short version</h2>
@@ -118,6 +118,7 @@
       <li>The browser extension sends the current YouTube page address and title only to the Vidaro app on the same computer, over native messaging.</li>
       <li>Imported YouTube cookies stay local and are used only to make YouTube requests for you.</li>
       <li>The developer operates no server that collects personal data.</li>
+      <li>Update checks go directly to GitHub Releases and carry no account or device identifier.</li>
     </ul>
 
     <h2>What stays on your device</h2>
@@ -131,7 +132,7 @@
     <p>Some videos need a signed-in session. If you import cookies or a <code>cookies.txt</code>, Vidaro stores that session locally and sends it only to YouTube as part of your requests. The developer never receives it. You can remove it in Settings or by deleting the app's data.</p>
 
     <h2>Network connections</h2>
-    <p>Vidaro connects to YouTube, directly or through the proxy you configure, to fetch video information and media. It may also contact the release hosts for yt-dlp, ffmpeg and Deno when installing or updating those tools. Those services receive ordinary network information such as your IP address, user agent and requested URL under their own policies.</p>
+    <p>Vidaro connects to YouTube, directly or through the proxy you configure, to fetch video information and media. It may also contact the release hosts for yt-dlp, ffmpeg and Deno when installing or updating those tools. If you use the desktop app's updater, it requests the latest release manifest from GitHub and may download the installer from GitHub Releases; these requests include ordinary network information such as your IP address, user agent and requested URL. Vidaro verifies the update signature locally. These services handle data under their own policies.</p>
     <p>Vidaro adds no analytics, advertising identifiers, tracking pixels or telemetry to these requests.</p>
 
     <h2>What Vidaro does not do</h2>

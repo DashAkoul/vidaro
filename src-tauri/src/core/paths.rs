@@ -15,6 +15,9 @@ pub struct AppPaths {
 }
 
 /// Bundle identifier, also the data-directory name Tauri uses.
+///
+/// This identifier predates the product name and must not change: it locates
+/// existing downloads, settings, autostart entries and native-host manifests.
 pub const APP_ID: &str = "com.akoul.yt-downloader";
 
 impl AppPaths {

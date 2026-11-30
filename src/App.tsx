@@ -8,6 +8,7 @@ import ToolsOverlay from "./components/ToolsOverlay";
 import Topbar from "./components/Topbar";
 import { AppProvider, useApp } from "./lib/app-context";
 import { I18nContext, translate, type I18n } from "./lib/i18n";
+import { UpdaterProvider } from "./lib/updater-context";
 import History from "./views/History";
 import NewDownload from "./views/NewDownload";
 import Queue from "./views/Queue";
@@ -35,23 +36,25 @@ function Shell() {
 
   return (
     <I18nContext.Provider value={i18n}>
-      <div className="app">
-        <Sidebar />
+      <UpdaterProvider>
+        <div className="app">
+          <Sidebar />
 
-        <div className="main-col">
-          <Topbar />
-          <main className="content">
-            {tab === "new" && <NewDownload />}
-            {tab === "queue" && <Queue />}
-            {tab === "history" && <History />}
-            {tab === "settings" && <Settings />}
-          </main>
-          <StatusBar />
+          <div className="main-col">
+            <Topbar />
+            <main className="content">
+              {tab === "new" && <NewDownload />}
+              {tab === "queue" && <Queue />}
+              {tab === "history" && <History />}
+              {tab === "settings" && <Settings />}
+            </main>
+            <StatusBar />
+          </div>
+
+          <ClipboardToast />
+          <ToolsOverlay />
         </div>
-
-        <ClipboardToast />
-        <ToolsOverlay />
-      </div>
+      </UpdaterProvider>
     </I18nContext.Provider>
   );
 }

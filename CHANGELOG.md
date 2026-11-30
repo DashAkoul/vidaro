@@ -8,6 +8,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Headline |
 | --- | --- | --- |
+| [2.4.0](#240--2026-12-01) | 2026-12-01 | Signed in-app updates, frontend tests and lint, version sync |
 | [2.2.3](#223--2026-11-30) | 2026-11-30 | Extension plumbing verified end to end; channel & playlist buttons; self-test in settings |
 | [2.2.2](#222--2026-11-27) | 2026-11-27 | Minimal interface, English only, native packages for every Linux family |
 | [2.2.1](#221--2026-11-27) | 2026-11-27 | Settings organised into tabs; honest browser-cookie diagnosis |
@@ -25,6 +26,49 @@ versioning follows [Semantic Versioning](https://semver.org/).
 | [1.1.0](#110--2025-09-27) | 2025-09-27 | Pre-rewrite release |
 | [0.2.0](#020--2025-09-20) | 2025-09-20 | Early prototype |
 | [0.1.0](#010--2025-09-13) | 2025-09-13 | First release |
+
+---
+
+## [2.4.0] — 2026-12-01
+
+Vidaro can now update itself from GitHub releases, and the frontend has a real
+quality gate behind it.
+
+### Added
+
+- **Signed automatic updates.** Installed copies check the latest GitHub release
+  shortly after launch and every six hours, then show the new version and release
+  notes in **Settings → General**. The Tauri updater verifies the Minisign
+  signature against the public key embedded in the app before installing;
+  Windows installs passively and restarts, macOS and Linux relaunch
+  after the install. Nothing downloads without an explicit click.
+- **Update manifest in the release pipeline.** The workflow signs the NSIS
+  installer, macOS universal bundle and Linux AppImage, generates `latest.json`
+  with per-platform URLs and signatures, and publishes it next to the release
+  assets.
+- **Frontend quality gate.** ESLint 9 with TypeScript and React hooks rules,
+  Vitest with jsdom and Testing Library, and a CI job that runs the type check,
+  lint, unit tests and version check before any installer is built.
+- **Version synchronization.** `npm run version:sync` updates the desktop app,
+  Cargo manifests, Tauri config, browser-extension manifests, lockfile and README
+  badge from `package.json`; `npm run version:check` fails CI when a copy drifts.
+
+### Changed
+
+- **Settings and Queue split into focused components.** The 900-line Settings
+  view is now a thin tab router under `views/settings/`, with one component per
+  section. Queue keeps its toolbar and menus in `Queue.tsx` while rows, groups
+  and menu/grouping logic live under `views/queue/`; grouping is covered by
+  unit tests.
+- **Shared application identifier.** The autostart label now uses the same
+  `APP_ID` constant as the data-directory layout. The legacy
+  `com.akoul.yt-downloader` identifier is intentionally unchanged so existing
+  installs keep their downloads, settings and login item.
+
+### Fixed
+
+- Removed a stale `2.0.0` version fallback from the status bar and corrected
+  outdated settings-tab comments.
 
 ---
 

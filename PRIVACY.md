@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 30 November 2026
+**Last updated:** 1 December 2026
 
 **Applies to:** the Vidaro desktop app and the Vidaro browser extension for
 Chrome, Edge, Brave, Vivaldi, Opera and Firefox.
@@ -18,6 +18,8 @@ downloads, history, settings, cookies or browsing data.
 - Imported YouTube cookies stay on your computer and are used only to make
   YouTube requests on your behalf.
 - The developer operates no server that collects personal data.
+- Update checks go directly to GitHub Releases and carry no account or device
+  identifier.
 
 ## What stays on your device
 
@@ -55,9 +57,12 @@ data.
 
 Vidaro connects to YouTube (directly or through the proxy you configure) to
 fetch video information and media. It may also contact the release hosts for
-yt-dlp, ffmpeg and Deno when it installs or updates those tools. Those
-services receive ordinary network information such as your IP address, user
-agent and the requested URL, under their own privacy policies.
+yt-dlp, ffmpeg and Deno when it installs or updates those tools. If you use the
+desktop app's updater, it requests the latest release manifest from GitHub and
+may download the installer from GitHub Releases; these requests include ordinary
+network information such as your IP address, user agent and requested URL.
+Vidaro verifies the update signature locally. These services handle data under
+their own privacy policies.
 
 Vidaro adds no analytics, advertising identifiers, tracking pixels or
 telemetry to these requests.

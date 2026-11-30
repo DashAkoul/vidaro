@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Vidaro \u2014 YouTube Downloader",
-  "version": "2.2.3",
+  "name": "Vidaro — YouTube Downloader",
+  "version": "2.4.0",
   "description": "Send YouTube videos, playlists and channels straight to the Vidaro desktop app.",
   "browser_specific_settings": {
     "gecko": {
@@ -49,7 +49,7 @@
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Vidaro \u2014 Download this page",
+    "default_title": "Vidaro — Download this page",
     "default_icon": {
       "16": "icons/icon16.png",
       "32": "icons/icon32.png",

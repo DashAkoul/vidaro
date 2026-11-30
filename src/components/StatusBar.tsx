@@ -20,7 +20,7 @@ export default function StatusBar() {
         {t("activeDownloads")}: {active.length + pending}
       </span>
       <span className="muted status-right">
-        Vidaro {info?.version ?? "2.0.0"}
+        Vidaro {info?.version ?? "—"}
       </span>
     </footer>
   );

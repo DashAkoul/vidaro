@@ -132,6 +132,9 @@ age; anything older than 90 days should be updated with **Update yt-dlp**.
 | macOS | `~/Library/Application Support/com.akoul.yt-downloader` |
 | Linux | `~/.local/share/com.akoul.yt-downloader` |
 
+The folder keeps its historical `com.akoul.yt-downloader` name so existing
+installs keep their queue, settings and login item after an update.
+
 `startup.log` records each start and any panic, `queue.json` and
 `history.json` hold the queue and finished downloads, and `bin/` holds the
 helper binaries.

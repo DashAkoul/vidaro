@@ -3,7 +3,7 @@
 **Last updated:** 30 November 2026
 
 **Applies to:** the Vidaro desktop app and the Vidaro browser extension for
-Chrome, Edge and Firefox.
+Chrome, Edge, Brave, Vivaldi, Opera and Firefox.
 
 Vidaro is a desktop downloader. It has no Vidaro account, no cloud service,
 no analytics and no advertising. The developer does not receive your

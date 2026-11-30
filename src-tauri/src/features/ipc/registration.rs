@@ -19,6 +19,12 @@ pub const HOST_NAME: &str = "com.vidaro.downloader";
 /// matter where the unpacked extension lives.
 pub const CHROME_EXTENSION_ID: &str = "noaejgifefjnfjjedhghmejpnfmmmkfb";
 
+/// Every Chromium origin allowed to launch the native host. The fixed id above
+/// covers Load unpacked and enterprise installs. The Chrome Web Store rejects
+/// that development `key` and assigns its own item id: add it here after the
+/// first upload, then rebuild the app.
+pub const CHROME_EXTENSION_IDS: &[&str] = &[CHROME_EXTENSION_ID];
+
 /// Firefox identifies extensions by the id in `browser_specific_settings`.
 pub const FIREFOX_EXTENSION_ID: &str = "vidaro@dashakoul.dev";
 
@@ -131,7 +137,10 @@ pub fn ensure(paths: &AppPaths) {
         "description": "Vidaro native messaging host",
         "path": exe.to_string_lossy(),
         "type": "stdio",
-        "allowed_origins": [format!("chrome-extension://{CHROME_EXTENSION_ID}/")],
+        "allowed_origins": CHROME_EXTENSION_IDS
+            .iter()
+            .map(|id| format!("chrome-extension://{id}/"))
+            .collect::<Vec<_>>(),
     });
     let firefox = serde_json::json!({
         "name": HOST_NAME,
@@ -264,7 +273,10 @@ mod tests {
             "name": HOST_NAME,
             "path": "/tmp/vidaro",
             "type": "stdio",
-            "allowed_origins": [format!("chrome-extension://{CHROME_EXTENSION_ID}/")],
+            "allowed_origins": CHROME_EXTENSION_IDS
+            .iter()
+            .map(|id| format!("chrome-extension://{id}/"))
+            .collect::<Vec<_>>(),
         });
         let firefox = serde_json::json!({
             "name": HOST_NAME,
@@ -276,11 +288,12 @@ mod tests {
         // Chromium rejects a host whose origin list does not contain the
         // calling extension.
         let origins = chrome["allowed_origins"].as_array().unwrap();
-        assert_eq!(origins.len(), 1);
-        assert!(origins[0]
-            .as_str()
-            .unwrap()
-            .ends_with(&format!("{CHROME_EXTENSION_ID}/")));
+        assert_eq!(origins.len(), CHROME_EXTENSION_IDS.len());
+        assert!(origins.iter().any(|origin| {
+            origin
+                .as_str()
+                .is_some_and(|value| value.ends_with(&format!("{CHROME_EXTENSION_ID}/")))
+        }));
         assert!(chrome.get("allowed_extensions").is_none());
 
         // Firefox's manifest is kept narrow so its schema cannot reject it.

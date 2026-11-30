@@ -318,8 +318,13 @@ jobs:
           - `vidaro-@VERSION@-r0.apk` (Alpine, `apk add --allow-untrusted`)
 
           **Browser extensions:**
-          - `vidaro-extension-chromium-@VERSION@.zip` (Chrome/Edge/Brave/Vivaldi/Opera)
+          - `vidaro-extension-chromium-@VERSION@.zip` (Load unpacked; fixed id)
+          - `vidaro-extension-chrome-store-@VERSION@.zip` (Chrome Web Store upload)
           - `vidaro-extension-firefox-@VERSION@.zip` (Firefox)
+
+          > The Chrome Web Store assigns its own item id. After the first upload,
+          > add it to `CHROME_EXTENSION_IDS` in the native-host registration and
+          > rebuild the app.
 
           > yt-dlp and ffmpeg are not bundled. Vidaro downloads them into its
           > data folder on first run (Settings → Download tools).

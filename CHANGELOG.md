@@ -61,7 +61,10 @@ the app.
   settings exist after installation.
 - The release now ships ready-to-install zips:
   `vidaro-extension-chromium-<v>.zip` (Chrome/Edge/Brave/Vivaldi/Opera) and
-  `vidaro-extension-firefox-<v>.zip`.
+  `vidaro-extension-firefox-<v>.zip`. A keyless
+  `vidaro-extension-chrome-store-<v>.zip` is produced for the Chrome Web
+  Store; after its first upload, add the Store-assigned item id to
+  `CHROME_EXTENSION_IDS` and rebuild the app.
 - **Privacy policy and public pages.** The repository now contains
   `PRIVACY.md` and a GitHub Pages site with the same policy, ready to use in
   the Chrome Web Store and Firefox AMO listings.

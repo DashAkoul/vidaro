@@ -99,6 +99,13 @@ The manifest carries a fixed `key`, so the extension id stays
 is what the native host allow-list checks, so keep the folder anywhere — the
 link keeps working.
 
+> **Chrome Web Store:** upload
+> `vidaro-extension-chrome-store-<version>.zip` (the Store rejects the
+> development `key`). The Store assigns its own item id; add it to
+> `CHROME_EXTENSION_IDS` in `src-tauri/src/features/ipc/registration.rs`, then
+> rebuild the app. The keyed `chromium` zip above is the manual/enterprise
+> package that keeps the fixed id.
+
 ### Install (Firefox)
 
 Download `vidaro-extension-firefox-<version>.zip` from the latest release,

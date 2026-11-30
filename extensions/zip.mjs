@@ -48,14 +48,17 @@ function crc32(data) {
  * Minimal deterministic STORE zip writer. Extensions are tiny, compression is
  * not worth a native dependency, and no extra package keeps the build honest.
  */
-async function zip(files) {
+async function zip(files, transform = (_rel, data) => data) {
   const chunks = [];
   const central = [];
   let offset = 0;
 
   for (const file of files) {
     const name = Buffer.from(file.rel, "utf8");
-    const data = Buffer.from(await readFile(file.abs));
+    const data = transform(
+      file.rel,
+      Buffer.from(await readFile(file.abs)),
+    );
     const crc = crc32(data) >>> 0;
 
     const local = Buffer.alloc(30);
@@ -98,15 +101,35 @@ async function zip(files) {
   return Buffer.concat([...chunks, centralBuf, end]);
 }
 
+async function writeZip(folder, out, stripKey = false) {
+  const files = await walk(folder);
+  const blob = await zip(files, (rel, data) => {
+    if (!stripKey || rel !== "manifest.json") return data;
+    const manifest = JSON.parse(data.toString("utf8"));
+    delete manifest.key;
+    return Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  });
+  await rm(out, { force: true });
+  writeFileSync(out, blob);
+  const size = (await stat(out)).size;
+  console.log(`  ${out}  (${(size / 1024).toFixed(0)} kB)`);
+}
+
 for (const browser of ["chrome", "firefox"]) {
   const label = browser === "chrome" ? "chromium" : "firefox";
   const manifest = JSON.parse(
     await readFile(join(dist, browser, "manifest.json"), "utf8"),
   );
   const out = join(dist, `vidaro-extension-${label}-${manifest.version}.zip`);
-  await rm(out, { force: true });
-  const blob = await zip(await walk(join(dist, browser)));
-  writeFileSync(out, blob);
-  const size = (await stat(out)).size;
-  console.log(`  ${out}  (${(size / 1024).toFixed(0)} kB)`);
+  await writeZip(join(dist, browser), out);
+
+  if (browser === "chrome") {
+    // The Chrome Web Store rejects the development "key" field. It assigns
+    // its own item id, so the store upload needs a keyless copy.
+    const store = join(
+      dist,
+      `vidaro-extension-chrome-store-${manifest.version}.zip`,
+    );
+    await writeZip(join(dist, browser), store, true);
+  }
 }

@@ -179,7 +179,12 @@ fn normalise_proxy_server(value: &str) -> Option<String> {
             .split(';')
             .find_map(|part| part.strip_prefix("https="));
         https
-            .or_else(|| trimmed.split(';').next().and_then(|p| p.split_once('=').map(|(_, v)| v)))
+            .or_else(|| {
+                trimmed
+                    .split(';')
+                    .next()
+                    .and_then(|p| p.split_once('=').map(|(_, v)| v))
+            })
             .unwrap_or(trimmed)
     } else {
         trimmed
@@ -216,7 +221,14 @@ fn detect_system_proxy() -> Option<String> {
 
 #[cfg(not(windows))]
 fn detect_system_proxy() -> Option<String> {
-    for name in ["HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy", "HTTP_PROXY", "http_proxy"] {
+    for name in [
+        "HTTPS_PROXY",
+        "https_proxy",
+        "ALL_PROXY",
+        "all_proxy",
+        "HTTP_PROXY",
+        "http_proxy",
+    ] {
         if let Ok(value) = std::env::var(name) {
             if let Some(url) = normalise_proxy_server(&value) {
                 return Some(url);

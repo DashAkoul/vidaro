@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use tauri::Manager as _;
 use tauri::{AppHandle, State};
 
 use crate::core::config::{ConfigStore, SINGLE_VIDEOS_DIR};
@@ -23,9 +24,19 @@ pub async fn enqueue_batch(
     config: State<'_, Arc<ConfigStore>>,
     payload: EnqueuePayload,
 ) -> AppResult<Vec<Item>> {
-    let settings = config.get();
-    let queue = mgr.queue.clone();
-    queue.gate.set_max(settings.max_concurrent as usize);
+    mgr.queue.gate.set_max(config.get().max_concurrent as usize);
+    enqueue_items(&app, payload)
+}
+
+/// Body of `enqueue_batch`, callable without Tauri command extraction.
+///
+/// The extension bridge resolves a playlist/channel asynchronously and then
+/// reuses this to add one queue row per video.
+pub(crate) fn enqueue_items(app: &AppHandle, payload: EnqueuePayload) -> AppResult<Vec<Item>> {
+    let Some(manager) = app.try_state::<Manager>() else {
+        return Err(AppError::Tool("queue not initialised".into()));
+    };
+    let queue = manager.queue.clone();
 
     if !is_plausible_dir(&payload.dir) {
         return Err(AppError::Invalid(
@@ -42,10 +53,7 @@ pub async fn enqueue_batch(
     let mut requested: Vec<(NewItem, String)> = Vec::with_capacity(payload.items.len());
     for entry in payload.items {
         let Some(url) = normalize_url(&entry.url) else {
-            return Err(AppError::Invalid(format!(
-                "not a valid URL: {}",
-                entry.url
-            )));
+            return Err(AppError::Invalid(format!("not a valid URL: {}", entry.url)));
         };
         requested.push((entry, url));
     }
@@ -129,11 +137,11 @@ pub async fn enqueue_batch(
         queue.insert(inner.clone());
         created.push(item);
 
-        control::spawn_run(&app, queue.clone(), inner);
+        control::spawn_run(app, queue.clone(), inner);
     }
 
-    queue::persist(&app, &queue);
-    events::emit_empty(&app, events::QUEUE_CHANGED);
+    queue::persist(app, &queue);
+    events::emit_empty(app, events::QUEUE_CHANGED);
     Ok(created)
 }
 
@@ -144,14 +152,20 @@ pub fn get_queue(mgr: State<'_, Manager>) -> Vec<Item> {
 
 #[tauri::command]
 pub async fn pause_item(app: AppHandle, mgr: State<'_, Manager>, id: String) -> AppResult<()> {
-    let inner = mgr.queue.get(&id).ok_or_else(|| AppError::NotFound(id.clone()))?;
+    let inner = mgr
+        .queue
+        .get(&id)
+        .ok_or_else(|| AppError::NotFound(id.clone()))?;
     control::pause(&app, &mgr.queue, &inner, PausedBy::User).await;
     Ok(())
 }
 
 #[tauri::command]
 pub async fn resume_item(app: AppHandle, mgr: State<'_, Manager>, id: String) -> AppResult<()> {
-    let inner = mgr.queue.get(&id).ok_or_else(|| AppError::NotFound(id.clone()))?;
+    let inner = mgr
+        .queue
+        .get(&id)
+        .ok_or_else(|| AppError::NotFound(id.clone()))?;
     if control::resume(&app, mgr.queue.clone(), inner) {
         Ok(())
     } else {
@@ -161,14 +175,20 @@ pub async fn resume_item(app: AppHandle, mgr: State<'_, Manager>, id: String) ->
 
 #[tauri::command]
 pub async fn cancel_item(app: AppHandle, mgr: State<'_, Manager>, id: String) -> AppResult<()> {
-    let inner = mgr.queue.get(&id).ok_or_else(|| AppError::NotFound(id.clone()))?;
+    let inner = mgr
+        .queue
+        .get(&id)
+        .ok_or_else(|| AppError::NotFound(id.clone()))?;
     control::cancel(&app, &mgr.queue, &inner).await;
     Ok(())
 }
 
 #[tauri::command]
 pub async fn retry_item(app: AppHandle, mgr: State<'_, Manager>, id: String) -> AppResult<()> {
-    let inner = mgr.queue.get(&id).ok_or_else(|| AppError::NotFound(id.clone()))?;
+    let inner = mgr
+        .queue
+        .get(&id)
+        .ok_or_else(|| AppError::NotFound(id.clone()))?;
     control::retry(&app, mgr.queue.clone(), inner).await;
     Ok(())
 }
@@ -187,7 +207,10 @@ pub async fn pause_all(app: AppHandle, mgr: State<'_, Manager>) -> AppResult<()>
     let queue = mgr.queue.clone();
     for inner in queue.all() {
         let status = inner.status();
-        if matches!(status, ItemStatus::Active | ItemStatus::Queued | ItemStatus::Scheduled) {
+        if matches!(
+            status,
+            ItemStatus::Active | ItemStatus::Queued | ItemStatus::Scheduled
+        ) {
             control::pause(&app, &queue, &inner, PausedBy::User).await;
         }
     }
@@ -225,6 +248,23 @@ pub async fn retry_failed(app: AppHandle, mgr: State<'_, Manager>) -> AppResult<
     Ok(count)
 }
 
+/// Remove every item, including active downloads.
+///
+/// Clearing the finished rows is routine; wiping the whole list is the
+/// escape hatch after a large playlist or channel went wrong, so it must stop
+/// running children before dropping the queue entries.
+#[tauri::command]
+pub async fn clear_all(app: AppHandle, mgr: State<'_, Manager>) -> AppResult<u32> {
+    let queue = mgr.queue.clone();
+    let ids: Vec<String> = queue
+        .all()
+        .iter()
+        .map(|inner| inner.with_item(|item| item.id.clone()))
+        .collect();
+
+    Ok(control::remove_many(&app, &queue, &ids).await)
+}
+
 #[tauri::command]
 pub fn clear_finished(app: AppHandle, mgr: State<'_, Manager>) -> AppResult<()> {
     let queue = mgr.queue.clone();
@@ -246,12 +286,11 @@ pub fn clear_finished(app: AppHandle, mgr: State<'_, Manager>) -> AppResult<()> 
 
 #[tauri::command]
 pub fn open_download_folder(mgr: State<'_, Manager>, id: String) -> AppResult<()> {
-    let inner = mgr.queue.get(&id).ok_or_else(|| AppError::NotFound(id.clone()))?;
-    let path = inner.with_item(|item| {
-        item.output_path
-            .clone()
-            .unwrap_or_else(|| item.dir.clone())
-    });
+    let inner = mgr
+        .queue
+        .get(&id)
+        .ok_or_else(|| AppError::NotFound(id.clone()))?;
+    let path = inner.with_item(|item| item.output_path.clone().unwrap_or_else(|| item.dir.clone()));
     crate::features::history::commands::reveal_path(path)
 }
 
@@ -277,8 +316,16 @@ pub fn update_item_schedule(
     let has_schedule = payload.start.is_some() && payload.end.is_some();
 
     let snapshot = inner.with_item(|item| {
-        item.schedule_start = if has_schedule { payload.start.clone() } else { None };
-        item.schedule_end = if has_schedule { payload.end.clone() } else { None };
+        item.schedule_start = if has_schedule {
+            payload.start.clone()
+        } else {
+            None
+        };
+        item.schedule_end = if has_schedule {
+            payload.end.clone()
+        } else {
+            None
+        };
 
         if has_schedule && item.status == ItemStatus::Queued {
             item.status = ItemStatus::Scheduled;

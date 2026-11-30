@@ -218,7 +218,8 @@ mod tests {
 
     #[test]
     fn parses_standard_progress() {
-        let p = parse_progress("[download]  45.3% of    5.83MiB at    2.34MiB/s ETA 00:12").unwrap();
+        let p =
+            parse_progress("[download]  45.3% of    5.83MiB at    2.34MiB/s ETA 00:12").unwrap();
         assert!((p.percent - 45.3).abs() < 0.01);
         assert_eq!(p.total_bytes, Some((5.83 * 1024.0 * 1024.0) as u64));
         assert!(p.speed_bps.unwrap() > 2.0 * 1024.0 * 1024.0);
@@ -227,7 +228,8 @@ mod tests {
 
     #[test]
     fn parses_approximate_size() {
-        let p = parse_progress("[download]   2.1% of ~  101.83MiB at  411.53KiB/s ETA 04:12").unwrap();
+        let p =
+            parse_progress("[download]   2.1% of ~  101.83MiB at  411.53KiB/s ETA 04:12").unwrap();
         assert!((p.percent - 2.1).abs() < 0.01);
         assert_eq!(p.eta_secs, Some(252.0));
     }

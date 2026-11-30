@@ -113,7 +113,10 @@ fn take_id(url: &str, start: usize) -> Option<String> {
 }
 
 fn is_video_id(value: &str) -> bool {
-    value.len() == 11 && value.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    value.len() == 11
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 pub fn classify_url(url: &str) -> UrlKind {
@@ -143,12 +146,16 @@ pub fn classify_url(url: &str) -> UrlKind {
 }
 
 /// Point a channel URL at its "Videos" tab so we never pull Shorts or streams.
+///
+/// Playlists must pass through untouched: appending `/videos` to
+/// `/playlist?list=…` produced `/playlist/videos`, which is not a real page,
+/// so the queue item failed before yt-dlp ever saw the list.
 pub fn normalize_channel_url(url: &str) -> String {
-    let base = url
-        .split('?')
-        .next()
-        .unwrap_or(url)
-        .trim_end_matches('/');
+    if classify_url(url) != UrlKind::Channel {
+        return url.to_string();
+    }
+
+    let base = url.split('?').next().unwrap_or(url).trim_end_matches('/');
 
     const TABS: [&str; 6] = [
         "/videos",
@@ -226,7 +233,10 @@ mod tests {
 
     #[test]
     fn classifies_urls() {
-        assert_eq!(classify_url("https://www.youtube.com/@MrBeast"), UrlKind::Channel);
+        assert_eq!(
+            classify_url("https://www.youtube.com/@MrBeast"),
+            UrlKind::Channel
+        );
         assert_eq!(
             classify_url("https://www.youtube.com/playlist?list=PL123"),
             UrlKind::Playlist
@@ -235,8 +245,21 @@ mod tests {
             classify_url("https://www.youtube.com/watch?v=abc&list=PL123"),
             UrlKind::Playlist
         );
-        assert_eq!(classify_url("https://www.youtube.com/watch?v=abc"), UrlKind::Video);
+        assert_eq!(
+            classify_url("https://www.youtube.com/watch?v=abc"),
+            UrlKind::Video
+        );
         assert_eq!(classify_url("https://youtu.be/abc"), UrlKind::Video);
+    }
+
+    #[test]
+    fn leaves_playlists_untouched() {
+        for url in [
+            "https://www.youtube.com/playlist?list=PL123",
+            "https://www.youtube.com/watch?v=abc&list=PL123&index=4",
+        ] {
+            assert_eq!(normalize_channel_url(url), url);
+        }
     }
 
     #[test]

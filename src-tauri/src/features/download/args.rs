@@ -15,10 +15,14 @@ const MAX_FILENAME_LEN: u32 = 150;
 /// `result_file` receives the final path through `--print-to-file`. Parsing the
 /// path out of the human-readable log line was the old approach and it broke
 /// for every non-ASCII title on Windows (see `core::process::force_utf8`).
-pub fn build(item: &Item, settings: &Settings, tools: &ToolPaths, result_file: &Path) -> Vec<String> {
+pub fn build(
+    item: &Item,
+    settings: &Settings,
+    tools: &ToolPaths,
+    result_file: &Path,
+) -> Vec<String> {
     let mut args: Vec<String> = [
         "--newline",
-        "--no-playlist",
         // Resume from the `.part` file. A download paused today can be
         // continued next week: yt-dlp re-extracts fresh URLs and seeks to the
         // byte offset already on disk.
@@ -41,6 +45,15 @@ pub fn build(item: &Item, settings: &Settings, tools: &ToolPaths, result_file: &
     .iter()
     .map(|s| s.to_string())
     .collect();
+
+    // A playlist/channel URL must be walked whole: `--no-playlist` would make
+    // yt-dlp download only the first entry. Single videos keep it so a link
+    // with an unrelated `&list=` parameter downloads just the video.
+    let is_collection = crate::features::metadata::url::classify_url(&item.url)
+        != crate::features::metadata::url::UrlKind::Video;
+    if !is_collection {
+        args.push("--no-playlist".into());
+    }
 
     args.push("--trim-filenames".into());
     args.push(MAX_FILENAME_LEN.to_string());
@@ -132,7 +145,11 @@ pub fn build(item: &Item, settings: &Settings, tools: &ToolPaths, result_file: &
     // yt-dlp drops every format and reports "No video formats found".
     if let Some(runtime) = tools.javascript() {
         args.push("--js-runtimes".into());
-        args.push(format!("{}:{}", runtime.name, runtime.path.to_string_lossy()));
+        args.push(format!(
+            "{}:{}",
+            runtime.name,
+            runtime.path.to_string_lossy()
+        ));
     }
 
     // A retry rotates the player client: YouTube throttles one client at a
@@ -143,7 +160,20 @@ pub fn build(item: &Item, settings: &Settings, tools: &ToolPaths, result_file: &
     }
 
     // `<dir>/<prefix>%(title)s.%(ext)s` — the prefix already carries "003 - ".
-    let template = Path::new(&item.dir).join(format!("{}%(title)s.%(ext)s", item.prefix));
+    // Collections go one level deeper: a folder named after the playlist or
+    // channel (carried in `batch_name`), with numbered files.
+    let template = if is_collection {
+        let folder = if item.batch_name.trim().is_empty() {
+            "%(playlist_title)s".to_string()
+        } else {
+            crate::core::filename::sanitize_name(&item.batch_name)
+        };
+        Path::new(&item.dir)
+            .join(folder)
+            .join("%(playlist_index)03d - %(title)s.%(ext)s")
+    } else {
+        Path::new(&item.dir).join(format!("{}%(title)s.%(ext)s", item.prefix))
+    };
     args.push("-o".into());
     args.push(template.to_string_lossy().to_string());
 
@@ -216,7 +246,10 @@ mod tests {
             &tools(),
             Path::new("/tmp/result"),
         );
-        let selector = args.iter().position(|a| a == "-f").map(|i| args[i + 1].clone());
+        let selector = args
+            .iter()
+            .position(|a| a == "-f")
+            .map(|i| args[i + 1].clone());
         assert_eq!(
             selector.as_deref(),
             Some("bv*[height<=1080]+ba/b[height<=1080]/b")
@@ -232,7 +265,9 @@ mod tests {
             Path::new("/tmp/result"),
         );
         assert!(args.iter().any(|a| a == "-x"));
-        assert!(args.windows(2).any(|w| w[0] == "--audio-format" && w[1] == "mp3"));
+        assert!(args
+            .windows(2)
+            .any(|w| w[0] == "--audio-format" && w[1] == "mp3"));
     }
 
     /// A retry must not repeat the exact request that just failed.
@@ -283,7 +318,10 @@ mod tests {
             &tools(),
             Path::new("/tmp/result"),
         );
-        let template = args.iter().position(|a| a == "-o").map(|i| args[i + 1].clone());
+        let template = args
+            .iter()
+            .position(|a| a == "-o")
+            .map(|i| args[i + 1].clone());
         assert!(template.unwrap().contains("003 - %(title)s.%(ext)s"));
     }
 

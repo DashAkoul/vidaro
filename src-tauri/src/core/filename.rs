@@ -33,7 +33,10 @@ pub fn is_plausible_dir(path: &str) -> bool {
     if path.trim().is_empty() {
         return false;
     }
-    candidate.is_absolute() && !candidate.components().any(|c| matches!(c, std::path::Component::ParentDir))
+    candidate.is_absolute()
+        && !candidate
+            .components()
+            .any(|c| matches!(c, std::path::Component::ParentDir))
 }
 
 /// Join `name` onto `root` and make sure the result stays inside `root`.

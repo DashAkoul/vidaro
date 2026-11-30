@@ -65,10 +65,7 @@ impl ItemInner {
         if path.is_empty() {
             return;
         }
-        let mut guard = self
-            .destinations
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut guard = self.destinations.lock().unwrap_or_else(|p| p.into_inner());
         if !guard.iter().any(|p| p == path) {
             guard.push(path.to_string());
         }
@@ -112,15 +109,14 @@ impl ItemInner {
         if self.running.swap(true, Ordering::SeqCst) {
             return None;
         }
-        Some(RunGuard { inner: self.clone() })
+        Some(RunGuard {
+            inner: self.clone(),
+        })
     }
 
     /// Cheap clone of the current state, for events and persistence.
     pub fn snapshot(&self) -> Item {
-        self.item
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .clone()
+        self.item.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
 
     pub fn with_item<R>(&self, f: impl FnOnce(&mut Item) -> R) -> R {
@@ -430,7 +426,11 @@ mod tests {
         let item = &items[0];
         assert_eq!(item.status, ItemStatus::Paused);
         assert_eq!(item.paused_by, Some(PausedBy::User));
-        assert!((item.percent - 42.5).abs() < 0.01, "percent was {}", item.percent);
+        assert!(
+            (item.percent - 42.5).abs() < 0.01,
+            "percent was {}",
+            item.percent
+        );
         assert_eq!(item.downloaded_bytes, 20_825_000);
         assert_eq!(item.total_bytes, 49_000_000);
         // Volatile values are cleared.

@@ -12,8 +12,8 @@
 
 use std::sync::Arc;
 
-use tauri::{AppHandle, Manager as _};
 use crate::core::config::ConfigStore;
+use tauri::{AppHandle, Manager as _};
 
 /// The settings store, as registered in Tauri state.
 ///
@@ -41,7 +41,8 @@ pub fn config(app: &AppHandle) -> ConfigRef {
 /// Use this only where the app must keep working without settings (for
 /// example a tray menu refresh during startup).
 pub fn config_opt(app: &AppHandle) -> Option<ConfigRef> {
-    app.try_state::<ConfigRef>().map(|state| state.inner().clone())
+    app.try_state::<ConfigRef>()
+        .map(|state| state.inner().clone())
 }
 
 /// Compile-time guard tying the managed type to the lookup type.

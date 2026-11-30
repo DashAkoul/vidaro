@@ -176,6 +176,25 @@ export interface InfoPreview {
   uploader: string | null;
 }
 
+/** Native-messaging integration state reported by the app. */
+export interface ExtensionStatus {
+  hostName: string;
+  chromeId: string;
+  firefoxId: string;
+  manifestPath: string;
+  registeredBrowsers: number;
+  bridgePort: number | null;
+  exePath: string;
+  chromeFolder: string | null;
+  firefoxFolder: string | null;
+}
+
+/** Result of the in-app end-to-end ping through the native host. */
+export interface ExtensionSelfTest {
+  ok: boolean;
+  detail: string;
+}
+
 /** State of the browser-independent cookie jar. */
 export interface SessionStatus {
   hasFile: boolean;

@@ -67,7 +67,11 @@ pub fn init(app: &tauri::AppHandle) {
 pub fn log_startup(stage: &str, message: &str) {
     let Ok(guard) = LOG_PATH.lock() else { return };
     let Some(path) = guard.as_ref() else { return };
-    let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) else {
+    let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    else {
         return;
     };
     let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f");

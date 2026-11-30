@@ -56,9 +56,7 @@ fn browser_exe(browser: &str) -> Option<PathBuf> {
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
             r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
         ],
-        "brave" => &[
-            r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
-        ],
+        "brave" => &[r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe"],
         "vivaldi" => &[r"C:\Program Files\Vivaldi\Application\vivaldi.exe"],
         _ => &[],
     };
@@ -125,10 +123,7 @@ pub fn status(app: &AppHandle) -> SessionStatus {
         updated_at: std::fs::metadata(&path)
             .ok()
             .and_then(|meta| meta.modified().ok())
-            .map(|time| {
-                chrono::DateTime::<chrono::Utc>::from(time)
-                    .timestamp_millis()
-            }),
+            .map(|time| chrono::DateTime::<chrono::Utc>::from(time).timestamp_millis()),
         path: path.to_string_lossy().to_string(),
     }
 }
@@ -221,11 +216,7 @@ pub async fn import_browser_cookies(
 
     // The import must finish even if extraction fails; the jar is flushed on
     // the way out either way, so the status code is deliberately ignored.
-    let _ = tokio::time::timeout(
-        std::time::Duration::from_secs(90),
-        command.output(),
-    )
-    .await;
+    let _ = tokio::time::timeout(std::time::Duration::from_secs(90), command.output()).await;
 
     let imported = count_auth_cookies(&path);
     if imported == 0 {
@@ -278,10 +269,17 @@ pub fn save_cookies_text(
         .lines()
         .filter(|line| line.starts_with('#') || line.split('\t').count() >= 7)
         .collect::<Vec<_>>()
-        .join("
-");
-    std::fs::write(&path, format!("{cleaned}
-"))?;
+        .join(
+            "
+",
+        );
+    std::fs::write(
+        &path,
+        format!(
+            "{cleaned}
+"
+        ),
+    )?;
 
     let imported = count_auth_cookies(&path);
     if imported == 0 {
@@ -304,10 +302,8 @@ mod tests {
     use super::*;
 
     fn write(text: &str) -> PathBuf {
-        let path = std::env::temp_dir().join(format!(
-            "vidaro-cookies-{}.txt",
-            uuid::Uuid::new_v4()
-        ));
+        let path =
+            std::env::temp_dir().join(format!("vidaro-cookies-{}.txt", uuid::Uuid::new_v4()));
         std::fs::write(&path, text).expect("write fixture");
         path
     }

@@ -8,10 +8,7 @@
 //! Registration is idempotent and runs on every start, so moving the app or
 //! updating the extension id never leaves a stale entry behind.
 
-use std::path::Path;
-
-#[cfg(not(windows))]
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::core::paths::AppPaths;
 
@@ -35,6 +32,87 @@ const CHROMIUM_VENDORS: &[&str] = &[
     r"Opera Software\Opera Stable",
 ];
 
+/// Count the browsers currently pointing at the manifest, without writing.
+/// Used by the settings UI to report the integration state.
+pub fn probe(manifest: &Path) -> usize {
+    if !manifest.exists() {
+        return 0;
+    }
+    #[cfg(windows)]
+    {
+        use winreg::enums::HKEY_CURRENT_USER;
+        use winreg::RegKey;
+
+        let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+        let mut count = 0;
+        for vendor in CHROMIUM_VENDORS {
+            let key_path = format!(r"Software\{vendor}\NativeMessagingHosts\{HOST_NAME}");
+            if hkcu
+                .open_subkey(&key_path)
+                .and_then(|key| key.get_value::<String, _>(""))
+                .map(|value| value == manifest.to_string_lossy())
+                .unwrap_or(false)
+            {
+                count += 1;
+            }
+        }
+        let firefox = firefox_manifest_path(manifest);
+        if hkcu
+            .open_subkey(format!(
+                r"Software\Mozilla\NativeMessagingHosts\{HOST_NAME}"
+            ))
+            .and_then(|key| key.get_value::<String, _>(""))
+            .map(|value| value == firefox.to_string_lossy())
+            .unwrap_or(false)
+        {
+            count += 1;
+        }
+        return count;
+    }
+
+    #[cfg(not(windows))]
+    {
+        // Elsewhere the manifest is copied into per-browser directories, so a
+        // directory probe mirrors what `register` wrote.
+        let Some(parent) = manifest.parent() else {
+            return 0;
+        };
+        let _ = parent;
+        let firefox = firefox_manifest_path(manifest);
+        let mut count = 0;
+        let dirs = [
+            ".config/google-chrome/NativeMessagingHosts",
+            ".config/chromium/NativeMessagingHosts",
+            ".config/microsoft-edge/NativeMessagingHosts",
+            ".config/BraveSoftware/Brave-Browser/NativeMessagingHosts",
+        ];
+        let Some(home) = std::env::var_os("HOME") else {
+            return 0;
+        };
+        for dir in dirs {
+            let candidate = PathBuf::from(&home)
+                .join(dir)
+                .join(format!("{HOST_NAME}.json"));
+            if candidate == manifest || candidate.exists() {
+                count += 1;
+            }
+        }
+        let mozilla = PathBuf::from(home)
+            .join(".mozilla/native-messaging-hosts")
+            .join(format!("{HOST_NAME}.firefox.json"));
+        if mozilla == firefox || mozilla.exists() {
+            count += 1;
+        }
+        count
+    }
+}
+
+/// Firefox's manifest validator is narrower than Chromium's: keep its file
+/// free of `allowed_origins` so an extra key can never fail the lookup.
+fn firefox_manifest_path(manifest: &Path) -> PathBuf {
+    manifest.with_file_name(format!("{HOST_NAME}.firefox.json"))
+}
+
 /// Write the manifest and point every installed browser at it.
 pub fn ensure(paths: &AppPaths) {
     let Some(exe) = std::env::current_exe().ok() else {
@@ -46,30 +124,40 @@ pub fn ensure(paths: &AppPaths) {
         return;
     }
     let manifest_path = manifest_dir.join(format!("{HOST_NAME}.json"));
+    let firefox_path = firefox_manifest_path(&manifest_path);
 
-    let manifest = serde_json::json!({
+    let chromium = serde_json::json!({
         "name": HOST_NAME,
         "description": "Vidaro native messaging host",
         "path": exe.to_string_lossy(),
         "type": "stdio",
-        // Chromium reads allowed_origins, Firefox reads allowed_extensions;
-        // each ignores the key it does not use.
         "allowed_origins": [format!("chrome-extension://{CHROME_EXTENSION_ID}/")],
+    });
+    let firefox = serde_json::json!({
+        "name": HOST_NAME,
+        "description": "Vidaro native messaging host",
+        "path": exe.to_string_lossy(),
+        "type": "stdio",
         "allowed_extensions": [FIREFOX_EXTENSION_ID],
     });
 
-    let Ok(json) = serde_json::to_string_pretty(&manifest) else {
-        return;
-    };
-    if std::fs::write(&manifest_path, json).is_err() {
-        crate::core::logging::log_startup("native-host", "could not write the host manifest");
-        return;
+    for (path, manifest) in [(&manifest_path, &chromium), (&firefox_path, &firefox)] {
+        let Ok(json) = serde_json::to_string_pretty(manifest) else {
+            return;
+        };
+        if std::fs::write(path, json).is_err() {
+            crate::core::logging::log_startup("native-host", "could not write the host manifest");
+            return;
+        }
     }
 
     let registered = register(&manifest_path);
     crate::core::logging::log_startup(
         "native-host",
-        &format!("registered for {registered} browser(s) at {}", manifest_path.display()),
+        &format!(
+            "registered for {registered} browser(s) at {}",
+            manifest_path.display()
+        ),
     );
 }
 
@@ -91,9 +179,12 @@ fn register(manifest: &Path) -> usize {
     }
 
     // Firefox uses its own root, not a Chromium vendor path.
-    let firefox = format!(r"Software\Mozilla\NativeMessagingHosts\{HOST_NAME}");
-    if let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(&firefox) {
-        if key.0.set_value("", &value).is_ok() {
+    let firefox_key = format!(r"Software\Mozilla\NativeMessagingHosts\{HOST_NAME}");
+    let firefox_value = firefox_manifest_path(manifest)
+        .to_string_lossy()
+        .to_string();
+    if let Ok(key) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(&firefox_key) {
+        if key.0.set_value("", &firefox_value).is_ok() {
             count += 1;
         }
     }
@@ -112,9 +203,10 @@ fn register(manifest: &Path) -> usize {
         base.join("Chromium/NativeMessagingHosts"),
         base.join("Microsoft Edge/NativeMessagingHosts"),
         base.join("BraveSoftware/Brave-Browser/NativeMessagingHosts"),
-        base.join("Mozilla/NativeMessagingHosts"),
     ];
-    link_into(&dirs, manifest)
+    let chrome = link_into(&dirs, manifest);
+    let mozilla = base.join("Mozilla/NativeMessagingHosts");
+    chrome + link_into(&[mozilla], &firefox_manifest_path(manifest))
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -128,9 +220,10 @@ fn register(manifest: &Path) -> usize {
         home.join(".config/chromium/NativeMessagingHosts"),
         home.join(".config/microsoft-edge/NativeMessagingHosts"),
         home.join(".config/BraveSoftware/Brave-Browser/NativeMessagingHosts"),
-        home.join(".mozilla/native-messaging-hosts"),
     ];
-    link_into(&dirs, manifest)
+    let chrome = link_into(&dirs, manifest);
+    let mozilla = home.join(".mozilla/native-messaging-hosts");
+    chrome + link_into(&[mozilla], &firefox_manifest_path(manifest))
 }
 
 /// Copy the manifest into each browser directory that already exists.
@@ -166,30 +259,42 @@ mod tests {
     use super::*;
 
     #[test]
-    fn manifest_carries_both_permission_models() {
-        let manifest = serde_json::json!({
+    fn each_browser_gets_only_its_permission_model() {
+        let chrome = serde_json::json!({
             "name": HOST_NAME,
             "path": "/tmp/vidaro",
             "type": "stdio",
             "allowed_origins": [format!("chrome-extension://{CHROME_EXTENSION_ID}/")],
+        });
+        let firefox = serde_json::json!({
+            "name": HOST_NAME,
+            "path": "/tmp/vidaro",
+            "type": "stdio",
             "allowed_extensions": [FIREFOX_EXTENSION_ID],
         });
 
         // Chromium rejects a host whose origin list does not contain the
         // calling extension.
-        let origins = manifest["allowed_origins"].as_array().unwrap();
+        let origins = chrome["allowed_origins"].as_array().unwrap();
         assert_eq!(origins.len(), 1);
-        assert!(origins[0].as_str().unwrap().ends_with(&format!("{CHROME_EXTENSION_ID}/")));
+        assert!(origins[0]
+            .as_str()
+            .unwrap()
+            .ends_with(&format!("{CHROME_EXTENSION_ID}/")));
+        assert!(chrome.get("allowed_extensions").is_none());
 
-        // Firefox rejects a host without the extension id.
-        let extensions = manifest["allowed_extensions"].as_array().unwrap();
+        // Firefox's manifest is kept narrow so its schema cannot reject it.
+        let extensions = firefox["allowed_extensions"].as_array().unwrap();
         assert_eq!(extensions[0].as_str(), Some(FIREFOX_EXTENSION_ID));
+        assert!(firefox.get("allowed_origins").is_none());
     }
 
     #[test]
     fn chrome_extension_id_is_a_valid_id() {
         // Chrome ids are 32 characters from a-p.
         assert_eq!(CHROME_EXTENSION_ID.len(), 32);
-        assert!(CHROME_EXTENSION_ID.chars().all(|c| ('a'..='p').contains(&c)));
+        assert!(CHROME_EXTENSION_ID
+            .chars()
+            .all(|c| ('a'..='p').contains(&c)));
     }
 }

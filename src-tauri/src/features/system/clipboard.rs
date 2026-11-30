@@ -87,10 +87,5 @@ fn show_notification(app: &AppHandle, url: &str) {
         format!("YouTube link detected — open Vidaro to download\n{url}"),
     );
 
-    let _ = app
-        .notification()
-        .builder()
-        .title(title)
-        .body(body)
-        .show();
+    let _ = app.notification().builder().title(title).body(body).show();
 }

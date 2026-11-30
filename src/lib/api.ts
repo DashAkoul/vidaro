@@ -17,6 +17,8 @@ import type {
   InfoPreview,
   InfoResult,
   Item,
+  ExtensionSelfTest,
+  ExtensionStatus,
   SessionStatus,
   Settings,
   ToolsProgress,
@@ -56,6 +58,7 @@ export const pauseAll = () => invoke<void>("pause_all");
 export const resumeAll = () => invoke<void>("resume_all");
 export const retryFailed = () => invoke<number>("retry_failed");
 export const clearFinished = () => invoke<void>("clear_finished");
+export const clearAll = () => invoke<number>("clear_all");
 export const openDownloadFolder = (id: string) =>
   invoke<void>("open_download_folder", { id });
 export const openFile = (path: string) => invoke<void>("open_file", { path });
@@ -76,6 +79,11 @@ export const setAutostart = (enabled: boolean) =>
   invoke<Settings>("set_autostart", { enabled });
 
 export const sessionStatus = () => invoke<SessionStatus>("session_status");
+
+/* ------------------------------------------------------ browser extension -- */
+
+export const extensionStatus = () => invoke<ExtensionStatus>("extension_status");
+export const extensionSelfTest = () => invoke<ExtensionSelfTest>("extension_self_test");
 export const importBrowserCookies = (browser: string) =>
   invoke<SessionStatus>("import_browser_cookies", { browser });
 export const openBrowserLogin = (browser: string) =>

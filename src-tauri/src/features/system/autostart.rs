@@ -20,8 +20,7 @@ pub const HIDDEN_FLAG: &str = "--hidden";
 const LABEL: &str = "com.akoul.yt-downloader";
 
 fn current_exe() -> AppResult<PathBuf> {
-    std::env::current_exe()
-        .map_err(|e| AppError::Io(e))
+    std::env::current_exe().map_err(|e| AppError::Io(e))
 }
 
 /* ------------------------------------------------------------- windows -- */
@@ -75,8 +74,8 @@ mod imp {
     use super::*;
 
     fn plist_path() -> AppResult<PathBuf> {
-        let home = std::env::var("HOME")
-            .map_err(|_| AppError::NotFound("HOME is not set".into()))?;
+        let home =
+            std::env::var("HOME").map_err(|_| AppError::NotFound("HOME is not set".into()))?;
         Ok(PathBuf::from(home)
             .join("Library/LaunchAgents")
             .join(format!("{LABEL}.plist")))

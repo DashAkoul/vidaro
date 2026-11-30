@@ -76,7 +76,10 @@ fn default_data_dir() -> PathBuf {
             return PathBuf::from(data).join(APP_ID);
         }
         if let Some(home) = std::env::var_os("HOME") {
-            return PathBuf::from(home).join(".local").join("share").join(APP_ID);
+            return PathBuf::from(home)
+                .join(".local")
+                .join("share")
+                .join(APP_ID);
         }
     }
 

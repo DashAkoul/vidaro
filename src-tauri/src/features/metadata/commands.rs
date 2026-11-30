@@ -11,7 +11,9 @@ use tokio::sync::Mutex;
 
 use crate::core::error::{AppError, AppResult};
 use crate::core::events;
-use crate::features::metadata::model::{InfoProgress, InfoResult, RawInfo, RawThumbnail, VideoEntry};
+use crate::features::metadata::model::{
+    InfoProgress, InfoResult, RawInfo, RawThumbnail, VideoEntry,
+};
 use crate::features::metadata::url::{classify_url, normalize_channel_url, UrlKind};
 use crate::features::tools::ToolManager;
 use crate::features::ytdlp::{best_error_line, friendly, is_transient};
@@ -95,6 +97,19 @@ pub async fn fetch_info(
     url: String,
     kind: Option<String>,
 ) -> AppResult<InfoResult> {
+    fetch_info_core(app, url, kind).await
+}
+
+/// The command body, reusable from the extension bridge.
+///
+/// Resolving a playlist/channel before enqueueing it is the same yt-dlp
+/// metadata pass the "New download" screen performs, so it lives here rather
+/// than growing a second parser.
+pub(crate) async fn fetch_info_core(
+    app: AppHandle,
+    url: String,
+    kind: Option<String>,
+) -> AppResult<InfoResult> {
     if FETCHING.swap(true, Ordering::SeqCst) {
         return Err(AppError::Invalid("another fetch is already running".into()));
     }
@@ -113,12 +128,8 @@ pub async fn fetch_info(
             let app_for_preview = app.clone();
             let settings = crate::core::state::config(&app).get();
             tauri::async_runtime::spawn(async move {
-                crate::features::metadata::preview::emit(
-                    &app_for_preview,
-                    &settings,
-                    &video_id,
-                )
-                .await;
+                crate::features::metadata::preview::emit(&app_for_preview, &settings, &video_id)
+                    .await;
             });
         }
     }
@@ -156,7 +167,6 @@ async fn fetch_once(
     kind: Option<&str>,
     attempt: u8,
 ) -> AppResult<InfoResult> {
-
     // Also the security boundary: an option-looking string never reaches yt-dlp.
     let Some(trimmed) = crate::features::metadata::url::normalize_url(url) else {
         return Err(AppError::Invalid(format!("not a valid URL: {url}")));
@@ -210,12 +220,18 @@ async fn fetch_once(
     // list to show the user.
     if let Some(runtime) = tools.paths().javascript() {
         args.push("--js-runtimes".into());
-        args.push(format!("{}:{}", runtime.name, runtime.path.to_string_lossy()));
+        args.push(format!(
+            "{}:{}",
+            runtime.name,
+            runtime.path.to_string_lossy()
+        ));
     }
 
     // Each retry asks YouTube a different way instead of repeating the request
     // that just failed.
-    if let Some(client) = crate::features::ytdlp::alternate_client(u32::from(attempt.saturating_sub(1))) {
+    if let Some(client) =
+        crate::features::ytdlp::alternate_client(u32::from(attempt.saturating_sub(1)))
+    {
         args.push("--extractor-args".into());
         args.push(format!("youtube:player_client={client}"));
     }
@@ -366,7 +382,9 @@ async fn fetch_once(
             } else {
                 format!("{} ({})", e, friendly(&last_error))
             };
-            return Err(AppError::Invalid(format!("could not parse metadata: {detail}")));
+            return Err(AppError::Invalid(format!(
+                "could not parse metadata: {detail}"
+            )));
         }
     };
 
@@ -542,7 +560,12 @@ mod tests {
     fn channel_is_reversed_and_numbered() {
         let result = parse_collection(&raw(CHANNEL_JSON), UrlKind::Channel).unwrap();
         match result {
-            InfoResult::Collection { entries, truncated, thumbnail, .. } => {
+            InfoResult::Collection {
+                entries,
+                truncated,
+                thumbnail,
+                ..
+            } => {
                 assert!(!truncated);
                 let ids: Vec<&str> = entries.iter().map(|e| e.id.as_str()).collect();
                 // Oldest first, with the null entry dropped.
@@ -567,11 +590,19 @@ mod tests {
     #[test]
     fn error_messages_are_cleaned() {
         assert_eq!(
-            crate::features::ytdlp::clean("ERROR: [youtube] cXeLjuzQglg: This video is unavailable"),
+            crate::features::ytdlp::clean(
+                "ERROR: [youtube] cXeLjuzQglg: This video is unavailable"
+            ),
             "This video is unavailable"
         );
-        assert_eq!(crate::features::ytdlp::clean("ERROR: something broke"), "something broke");
-        assert_eq!(crate::features::ytdlp::clean("plain message"), "plain message");
+        assert_eq!(
+            crate::features::ytdlp::clean("ERROR: something broke"),
+            "something broke"
+        );
+        assert_eq!(
+            crate::features::ytdlp::clean("plain message"),
+            "plain message"
+        );
     }
 
     #[test]
@@ -583,9 +614,8 @@ mod tests {
 
     #[test]
     fn bot_check_becomes_actionable() {
-        let message = friendly(
-            "ERROR: [youtube] abc: Sign in to confirm you’re not a bot. Use --cookies",
-        );
+        let message =
+            friendly("ERROR: [youtube] abc: Sign in to confirm you’re not a bot. Use --cookies");
         assert!(message.contains("switch to another VPN"), "{message}");
         // The friendly text must still be recognised as transient, otherwise
         // the retry loop would stop after the first failure.

@@ -111,7 +111,9 @@ pub async fn probe(app: &AppHandle, tools: &ToolManager) -> ConnectionReport {
     };
 
     let version = tools.ytdlp_version();
-    let age = version.as_deref().and_then(crate::features::tools::ytdlp_age_days);
+    let age = version
+        .as_deref()
+        .and_then(crate::features::tools::ytdlp_age_days);
     let js_runtime = paths
         .javascript()
         .map(|runtime| format!("{} ({})", runtime.name, runtime.path.display()));
@@ -128,7 +130,10 @@ pub async fn probe(app: &AppHandle, tools: &ToolManager) -> ConnectionReport {
     }
 
     let line = crate::features::ytdlp::best_error_line(
-        &stderr.lines().map(|line| line.trim().to_string()).collect::<Vec<_>>(),
+        &stderr
+            .lines()
+            .map(|line| line.trim().to_string())
+            .collect::<Vec<_>>(),
     );
     let failure = classify(&line);
     let mut message = if line.is_empty() {

@@ -250,7 +250,9 @@ mod tests {
             Failure::BotCheck
         );
         assert!(is_transient("Sign in to confirm you are not a bot"));
-        assert!(is_transient(&friendly("Sign in to confirm you are not a bot")));
+        assert!(is_transient(&friendly(
+            "Sign in to confirm you are not a bot"
+        )));
     }
 
     #[test]
@@ -267,7 +269,10 @@ mod tests {
 
     #[test]
     fn degraded_player_is_retried() {
-        assert_eq!(classify("The page needs to be reloaded."), Failure::Degraded);
+        assert_eq!(
+            classify("The page needs to be reloaded."),
+            Failure::Degraded
+        );
         assert!(is_transient("No video formats found"));
     }
 
@@ -304,7 +309,11 @@ mod tests {
             "No connection could be made because the target machine actively refused it".repeat(2)
         );
         let friendly = friendly(&raw);
-        assert!(friendly.chars().count() < 330, "{} chars", friendly.chars().count());
+        assert!(
+            friendly.chars().count() < 330,
+            "{} chars",
+            friendly.chars().count()
+        );
         assert!(friendly.contains('…'));
         // Shortening must not destroy the classification.
         assert!(!friendly.is_empty());

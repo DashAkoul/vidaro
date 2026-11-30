@@ -32,6 +32,11 @@ pub fn run_native_host() -> ! {
     features::ipc::host::run()
 }
 
+/// Record how a browser launched us (see `host::log_launch`).
+pub fn log_native_launch(kind: &str) {
+    features::ipc::host::log_launch(kind)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let start_hidden = launched_hidden();
@@ -140,6 +145,7 @@ pub fn run() {
             features::download::commands::resume_all,
             features::download::commands::retry_failed,
             features::download::commands::clear_finished,
+            features::download::commands::clear_all,
             features::download::commands::open_download_folder,
             features::download::commands::update_item_schedule,
             // settings
@@ -158,6 +164,9 @@ pub fn run() {
             features::history::commands::clear_history,
             features::history::commands::reveal_path,
             features::history::commands::open_file,
+            // browser extension
+            features::ipc::commands::extension_status,
+            features::ipc::commands::extension_self_test,
         ])
         .run(tauri::generate_context!())
         .expect("error while running the Vidaro application");

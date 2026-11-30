@@ -227,6 +227,78 @@ impl ToolManager {
             .ytdlp_version()
             .unwrap_or_else(|| "unknown version".to_string()))
     }
+
+    /// Make sure the JavaScript runtime handed to yt-dlp can actually start.
+    ///
+    /// A Node install can be present on disk and still fail to initialise
+    /// (0xc0000142). yt-dlp then cannot solve YouTube's player challenge and
+    /// reports missing formats. Probe with a short timeout; if the runtime is
+    /// broken, install the managed Deno build and use that instead.
+    pub async fn ensure_javascript_runtime(&self, app: &AppHandle) {
+        let Some(runtime) = self.paths().javascript_runtime else {
+            return;
+        };
+
+        crate::core::logging::log_startup(
+            "tools",
+            &format!(
+                "JavaScript runtime: {} ({})",
+                runtime.name,
+                runtime.path.display()
+            ),
+        );
+
+        if runtime_starts(&runtime).await {
+            return;
+        }
+
+        crate::core::logging::log_startup(
+            "tools",
+            &format!(
+                "JavaScript runtime failed to start, installing Deno: {}",
+                runtime.path.display()
+            ),
+        );
+
+        let Ok(_guard) = self.begin_install() else {
+            return;
+        };
+        match installer::install_deno(app, &self.inner.app_paths.bin_dir).await {
+            Ok(_) => {
+                self.refresh(app);
+                crate::core::logging::log_startup("tools", "managed Deno installed");
+            }
+            Err(error) => crate::core::logging::log_startup(
+                "tools",
+                &format!("could not install Deno after runtime failure: {error}"),
+            ),
+        }
+    }
+}
+
+/// Run `<runtime> --version` with a timeout so a process stuck in a loader
+/// error dialog cannot block startup.
+async fn runtime_starts(runtime: &crate::features::tools::paths::JsRuntime) -> bool {
+    use std::process::Stdio;
+    use std::time::Duration;
+
+    let mut command = crate::core::process::async_command(&runtime.path);
+    command
+        .arg("--version")
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    let Ok(mut child) = command.spawn() else {
+        return false;
+    };
+    match tokio::time::timeout(Duration::from_secs(5), child.wait()).await {
+        Ok(Ok(status)) => status.success(),
+        _ => {
+            let _ = child.kill().await;
+            false
+        }
+    }
 }
 
 pub struct ToolsPlugin;
@@ -255,6 +327,7 @@ impl Plugin for ToolsPlugin {
                 return;
             };
             let manager = mgr.inner().clone();
+            manager.ensure_javascript_runtime(&app).await;
             if let Some(version) = manager.update_ytdlp_if_stale(&app).await {
                 crate::core::logging::log_startup(
                     "tools",

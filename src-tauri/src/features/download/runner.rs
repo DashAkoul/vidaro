@@ -70,7 +70,12 @@ pub async fn run(app: AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) {
     let settings = crate::core::state::config(&app).get();
 
     let Some(tools) = app.try_state::<ToolManager>() else {
-        fail(&app, &queue, &inner, "internal error: tools not initialised");
+        fail(
+            &app,
+            &queue,
+            &inner,
+            "internal error: tools not initialised",
+        );
         return;
     };
     let tool_paths = tools.paths();
@@ -123,7 +128,12 @@ pub async fn run(app: AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) {
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(e) => {
-            fail(&app, &queue, &inner, &format!("could not start yt-dlp: {e}"));
+            fail(
+                &app,
+                &queue,
+                &inner,
+                &format!("could not start yt-dlp: {e}"),
+            );
             return;
         }
     };
@@ -195,12 +205,8 @@ enum Stream {
     Err(tokio::process::ChildStderr),
 }
 
-async fn pump<R>(
-    reader: R,
-    app: &AppHandle,
-    inner: &Arc<ItemInner>,
-    state: &Arc<Mutex<ParseState>>,
-) where
+async fn pump<R>(reader: R, app: &AppHandle, inner: &Arc<ItemInner>, state: &Arc<Mutex<ParseState>>)
+where
     R: tokio::io::AsyncRead + Unpin,
 {
     let mut lines = BufReader::new(reader).lines();
@@ -417,10 +423,7 @@ fn still_queued(queue: &Queue, inner: &ItemInner) -> bool {
 }
 
 fn record_history(app: &AppHandle, item: &Item) {
-    let path = item
-        .output_path
-        .clone()
-        .unwrap_or_else(|| item.dir.clone());
+    let path = item.output_path.clone().unwrap_or_else(|| item.dir.clone());
 
     let size = item
         .output_path
@@ -465,7 +468,10 @@ mod tests {
 
     #[test]
     fn ignores_bom_and_blank_lines() {
-        assert_eq!(select_reported_path("\u{feff}/tmp/a.mp4\n\n").as_deref(), Some("/tmp/a.mp4"));
+        assert_eq!(
+            select_reported_path("\u{feff}/tmp/a.mp4\n\n").as_deref(),
+            Some("/tmp/a.mp4")
+        );
         assert_eq!(select_reported_path("   \n \n"), None);
         assert_eq!(select_reported_path(""), None);
     }

@@ -11,7 +11,11 @@ use crate::features::download::queue::Manager;
 use crate::features::history::{self, HistoryEntry};
 
 #[derive(Debug, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum ExtensionMessage {
     Download {
         url: String,
@@ -21,17 +25,28 @@ pub enum ExtensionMessage {
     },
     GetQueue,
     GetSettings,
-    UpdateSettings { settings: serde_json::Value },
+    UpdateSettings {
+        settings: serde_json::Value,
+    },
     GetHistory,
-    ControlDownload { id: String, action: String },
-    GetItemStatus { id: String },
+    ControlDownload {
+        id: String,
+        action: String,
+    },
+    GetItemStatus {
+        id: String,
+    },
     /// Bring the running window to the front.
     Show,
     Ping,
 }
 
 #[derive(Debug, Serialize)]
-#[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
+#[serde(
+    tag = "type",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
 pub enum NativeResponse {
     Success { data: serde_json::Value },
     Error { message: String },
@@ -45,6 +60,39 @@ pub enum NativeResponse {
 fn error(message: impl Into<String>) -> NativeResponse {
     NativeResponse::Error {
         message: message.into(),
+    }
+}
+
+/// Clean a browser-tab title into a usable item name.
+///
+/// Tab titles end with site boilerplate (" - YouTube"), which would otherwise
+/// end up in the queue and in file names.
+fn clean_title(title: &str) -> String {
+    let mut value = title.trim();
+    loop {
+        let before = value;
+        for suffix in [" - YouTube", " – YouTube", " | YouTube", " - YouTube Music"] {
+            if let Some(stripped) = value.strip_suffix(suffix) {
+                value = stripped.trim_end();
+            }
+        }
+        if value == before {
+            break;
+        }
+    }
+    value.to_string()
+}
+
+#[cfg(test)]
+mod title_tests {
+    use super::clean_title;
+
+    #[test]
+    fn strips_site_suffixes() {
+        assert_eq!(clean_title("My Video - YouTube"), "My Video");
+        assert_eq!(clean_title("My Video - YouTube"), "My Video");
+        assert_eq!(clean_title("Plain"), "Plain");
+        assert_eq!(clean_title(""), "");
     }
 }
 
@@ -67,13 +115,19 @@ pub fn handle(app: &AppHandle, message: ExtensionMessage) -> NativeResponse {
         } => {
             let audio_only = audio_only.unwrap_or(false);
             let quality = quality.unwrap_or_else(|| "best".to_string());
-            match crate::features::download::enqueue_single(
-                app,
-                &url,
-                title.as_deref().unwrap_or(""),
-                &quality,
-                audio_only,
-            ) {
+            let title = clean_title(title.as_deref().unwrap_or(""));
+            // Playlists and channels must be walked whole: enqueuing them as a
+            // single video would make yt-dlp (`--no-playlist`) download only
+            // the first entry and drop the rest.
+            let kind = crate::features::metadata::url::classify_url(&url);
+            let result = if kind == crate::features::metadata::url::UrlKind::Video {
+                crate::features::download::enqueue_single(app, &url, &title, &quality, audio_only)
+            } else {
+                crate::features::download::enqueue_collection(
+                    app, &url, &title, &quality, audio_only,
+                )
+            };
+            match result {
                 Ok(item) => NativeResponse::Success {
                     data: serde_json::json!({
                         "status": "queued",

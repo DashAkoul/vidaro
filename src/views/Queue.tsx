@@ -4,6 +4,7 @@ import ContextMenu, { type ContextMenuItem } from "../components/ContextMenu";
 import { useApp, type QueueFilter } from "../lib/app-context";
 import {
   cancelItem,
+  clearAll,
   clearFinished,
   describeError,
   openDownloadFolder,
@@ -167,6 +168,61 @@ interface Group {
   hasActive: boolean;
 }
 
+/**
+ * The group header's right-click menu. It mirrors the per-row actions but
+ * applies them to every item in the batch, so a 100-video playlist can be
+ * paused or discarded in one gesture.
+ */
+function buildGroupMenu(
+  group: Group,
+  t: Translate,
+  run: (targets: Item[], action: (id: string) => Promise<unknown>) => void,
+): ContextMenuItem[] {
+  const running = group.items.filter(
+    (item) =>
+      item.status === "active" || item.status === "queued" || item.status === "scheduled",
+  );
+  const paused = group.items.filter((item) => item.status === "paused");
+  const failed = group.items.filter((item) => item.status === "error");
+  const items: ContextMenuItem[] = [];
+
+  if (running.length > 0) {
+    items.push({
+      id: "pauseGroup",
+      label: `${t("pause")} (${running.length})`,
+      icon: "❚❚",
+      onSelect: () => run(running, pauseItem),
+    });
+  }
+  if (paused.length > 0) {
+    items.push({
+      id: "resumeGroup",
+      label: `${t("resume")} (${paused.length})`,
+      icon: "▶",
+      onSelect: () => run(paused, resumeItem),
+    });
+  }
+  if (failed.length > 0) {
+    items.push({
+      id: "retryGroup",
+      label: `${t("retryFailed")} (${failed.length})`,
+      icon: "↻",
+      onSelect: () => run(failed, retryItem),
+    });
+  }
+
+  items.push({
+    id: "removeGroup",
+    label: `${t("removeAll")} (${group.items.length})`,
+    icon: "🗑",
+    danger: true,
+    separator: true,
+    onSelect: () => run(group.items, removeItem),
+  });
+
+  return items;
+}
+
 export default function Queue() {
   const { t } = useI18n();
   const { items, queueFilter } = useApp();
@@ -249,9 +305,32 @@ export default function Queue() {
     }
   }, []);
 
+  // Apply one queue command to every item in a group, in order. Sequential
+  // calls keep the pause/kill path predictable instead of racing the backend.
+  const runGroup = useCallback(
+    (targets: Item[], action: (id: string) => Promise<unknown>) => {
+      void (async () => {
+        for (const target of targets) {
+          try {
+            await action(target.id);
+          } catch (error) {
+            console.error(describeError(error));
+          }
+        }
+      })();
+    },
+    [],
+  );
+
   const [menu, setMenu] = useState<{ x: number; y: number; item: Item } | null>(null);
+  const [groupMenu, setGroupMenu] = useState<{
+    x: number;
+    y: number;
+    group: Group;
+  } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
+  const closeGroupMenu = useCallback(() => setGroupMenu(null), []);
 
   const copy = useCallback(
     async (text: string) => {
@@ -307,6 +386,13 @@ export default function Queue() {
           >
             {t("clearFinished")}
           </button>
+          <button
+            className="ghost-btn danger"
+            onClick={() => void guard(clearAll)}
+            disabled={items.length === 0}
+          >
+            🗑 {t("removeAll")}
+          </button>
         </div>
       </div>
 
@@ -322,7 +408,20 @@ export default function Queue() {
           const open = !collapsed.has(key);
           return (
             <div className={`accordion ${open ? "open" : ""}`} key={key}>
-              <button className="accordion-head" onClick={() => toggleGroup(key)}>
+              <button
+                className="accordion-head"
+                onClick={() => toggleGroup(key)}
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  setMenu(null);
+                  setGroupMenu({
+                    x: event.clientX,
+                    y: event.clientY,
+                    group,
+                  });
+                }}
+              >
                 <span className="chev">{open ? "▾" : "▸"}</span>
                 <span className="group-icon">{group.title ? "📁" : "🎬"}</span>
                 <span className="group-name">{group.title ?? t("singleVideosGroup")}</span>
@@ -356,6 +455,14 @@ export default function Queue() {
           y={menu.y}
           items={buildMenu(menu.item, t, guard, copy)}
           onClose={closeMenu}
+        />
+      )}
+      {groupMenu && (
+        <ContextMenu
+          x={groupMenu.x}
+          y={groupMenu.y}
+          items={buildGroupMenu(groupMenu.group, t, runGroup)}
+          onClose={closeGroupMenu}
         />
       )}
       {toast && <div className="saved-toast">{toast}</div>}

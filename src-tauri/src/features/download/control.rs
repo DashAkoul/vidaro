@@ -55,10 +55,7 @@ pub fn spawn_run(app: &AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) {
 
 pub async fn pause(app: &AppHandle, queue: &Queue, inner: &Arc<ItemInner>, by: PausedBy) {
     {
-        let mut control = inner
-            .control
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut control = inner.control.lock().unwrap_or_else(|p| p.into_inner());
         control.paused = true;
     }
     inner.kill_child().await;
@@ -68,10 +65,7 @@ pub async fn pause(app: &AppHandle, queue: &Queue, inner: &Arc<ItemInner>, by: P
 /// Returns false when the item was cancelled and cannot be resumed.
 pub fn resume(app: &AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) -> bool {
     {
-        let mut control = inner
-            .control
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut control = inner.control.lock().unwrap_or_else(|p| p.into_inner());
         if control.cancelled {
             return false;
         }
@@ -84,10 +78,7 @@ pub fn resume(app: &AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) -> bool
 
 pub async fn cancel(app: &AppHandle, queue: &Queue, inner: &Arc<ItemInner>) {
     {
-        let mut control = inner
-            .control
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut control = inner.control.lock().unwrap_or_else(|p| p.into_inner());
         control.cancelled = true;
         control.paused = false;
     }
@@ -100,10 +91,7 @@ pub async fn cancel(app: &AppHandle, queue: &Queue, inner: &Arc<ItemInner>) {
 
 pub async fn retry(app: &AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) {
     {
-        let mut control = inner
-            .control
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut control = inner.control.lock().unwrap_or_else(|p| p.into_inner());
         control.cancelled = false;
         control.paused = false;
     }
@@ -122,14 +110,36 @@ pub async fn retry(app: &AppHandle, queue: Arc<Queue>, inner: Arc<ItemInner>) {
 }
 
 pub async fn remove(app: &AppHandle, queue: &Arc<Queue>, id: &str) -> bool {
+    if !drop_item(queue, id).await {
+        return false;
+    }
+    persist(app, queue);
+    events::emit_empty(app, events::QUEUE_CHANGED);
+    true
+}
+
+/// Remove many items with one persist/event at the end.
+///
+/// Wiping a 100-video playlist through `remove` would rewrite the queue file
+/// once per video; the UI only needs the final state.
+pub async fn remove_many(app: &AppHandle, queue: &Arc<Queue>, ids: &[String]) -> u32 {
+    let mut removed = 0;
+    for id in ids {
+        if drop_item(queue, id).await {
+            removed += 1;
+        }
+    }
+    persist(app, queue);
+    events::emit_empty(app, events::QUEUE_CHANGED);
+    removed
+}
+
+async fn drop_item(queue: &Arc<Queue>, id: &str) -> bool {
     let Some(inner) = queue.get(id) else {
         return false;
     };
     {
-        let mut control = inner
-            .control
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let mut control = inner.control.lock().unwrap_or_else(|p| p.into_inner());
         control.cancelled = true;
     }
     inner.kill_child().await;
@@ -137,7 +147,5 @@ pub async fn remove(app: &AppHandle, queue: &Arc<Queue>, id: &str) -> bool {
     // `.part` behind would orphan it with nothing in the queue pointing at it.
     inner.remove_partials();
     queue.remove(id);
-    persist(app, queue);
-    events::emit_empty(app, events::QUEUE_CHANGED);
     true
 }

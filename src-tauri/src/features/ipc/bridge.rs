@@ -120,8 +120,9 @@ fn serve(stream: TcpStream, app: &AppHandle, expected_token: &str) -> std::io::R
                 },
             };
 
-            let mut value = serde_json::to_value(reply)
-                .unwrap_or_else(|_| serde_json::json!({ "type": "error", "message": "serialisation failed" }));
+            let mut value = serde_json::to_value(reply).unwrap_or_else(
+                |_| serde_json::json!({ "type": "error", "message": "serialisation failed" }),
+            );
             // Echo the id back so the extension can match the reply to its call.
             if let (Some(id), Some(object)) = (request.request_id, value.as_object_mut()) {
                 object.insert("requestId".into(), id);
@@ -129,7 +130,9 @@ fn serve(stream: TcpStream, app: &AppHandle, expected_token: &str) -> std::io::R
             value
         }
         Ok(_) => serde_json::json!({ "type": "error", "message": "invalid bridge token" }),
-        Err(e) => serde_json::json!({ "type": "error", "message": format!("invalid request: {e}") }),
+        Err(e) => {
+            serde_json::json!({ "type": "error", "message": format!("invalid request: {e}") })
+        }
     };
 
     let _ = writeln!(writer, "{response}");

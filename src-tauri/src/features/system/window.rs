@@ -31,7 +31,9 @@ pub fn show_main_window(app: &AppHandle) {
 }
 
 pub fn is_window_visible(app: &AppHandle) -> bool {
-    main_window(app).map(|w| window_effectively_visible(&w)).unwrap_or(false)
+    main_window(app)
+        .map(|w| window_effectively_visible(&w))
+        .unwrap_or(false)
 }
 
 /// A minimized window still reports `is_visible() == true`, but the user

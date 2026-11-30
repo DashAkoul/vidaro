@@ -16,9 +16,19 @@ import {
   openToolsFolder,
   testConnection,
   updateYtdlp,
+  extensionStatus,
+  extensionSelfTest,
+  revealPath,
 } from "../lib/api";
 import { useI18n } from "../lib/i18n";
-import type { ConnectionReport, SessionStatus, ToolsProgress } from "../lib/types";
+import { copyText } from "../lib/clipboard";
+import type {
+  ConnectionReport,
+  ExtensionSelfTest,
+  ExtensionStatus,
+  SessionStatus,
+  ToolsProgress,
+} from "../lib/types";
 
 /// The nine settings sections grouped into six tabs, in display order.
 const GROUPS = [
@@ -28,6 +38,7 @@ const GROUPS = [
   { id: "tools", label: "settingsTabTools" },
   { id: "downloads", label: "settingsTabDownloads" },
   { id: "data", label: "settingsTabData" },
+  { id: "extension", label: "settingsTabExtension" },
 ] as const;
 
 type SettingsGroup = (typeof GROUPS)[number]["id"];
@@ -54,12 +65,17 @@ export default function Settings() {
   const [session, setSession] = useState<SessionStatus | null>(null);
   const [group, setGroup] = useState<SettingsGroup>("general");
   const [pasteOpen, setPasteOpen] = useState(false);
+  const [ext, setExt] = useState<ExtensionStatus | null>(null);
+  const [selfTest, setSelfTest] = useState<ExtensionSelfTest | null>(null);
   const [pasteText, setPasteText] = useState("");
   const toastTimer = useRef<number | null>(null);
 
   useEffect(() => {
     sessionStatus()
       .then(setSession)
+      .catch(() => undefined);
+    extensionStatus()
+      .then(setExt)
       .catch(() => undefined);
   }, []);
 
@@ -180,6 +196,37 @@ export default function Settings() {
     } finally {
       setBusy(null);
     }
+  }
+
+  async function runSelfTest() {
+    setBusy("selftest");
+    setSelfTest(null);
+    try {
+      setSelfTest(await extensionSelfTest());
+    } catch (e) {
+      setSelfTest({ ok: false, detail: describeError(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function copyExtension(value: string) {
+    if (await copyText(value)) flash(t("saved"));
+  }
+
+  async function showExtensionFolder(path: string) {
+    try {
+      await revealPath(path);
+    } catch (e) {
+      setError(describeError(e));
+    }
+  }
+
+  /** Keep the machine-specific part of an install path out of the settings UI. */
+  function shortFolder(path: string): string {
+    const sep = path.includes("\\") ? "\\" : "/";
+    const parts = path.split(/[\\/]/).filter(Boolean);
+    return parts.length <= 2 ? path : `…${sep}${parts.slice(-2).join(sep)}`;
   }
 
   async function doExport() {
@@ -767,6 +814,136 @@ export default function Settings() {
         <div className="muted small" style={{ marginTop: 8, marginInlineStart: 24 }}>
           {t("schedulerNote")}
         </div>
+      </section>
+      )}
+
+{group === "extension" && (
+      <section className="settings-section">
+        <h3>{t("settingsExtension")}</h3>
+
+        <div className="settings-row">
+          <span>{t("extRegistered")}</span>
+          <span className="muted">{ext ? String(ext.registeredBrowsers) : "…"}</span>
+        </div>
+
+        <div className="settings-row">
+          <span>{t("extBridge")}</span>
+          <span className="muted">
+            {ext?.bridgePort
+              ? t("extBridgeOn", { port: ext.bridgePort })
+              : ext
+                ? t("extBridgeOff")
+                : "…"}
+          </span>
+        </div>
+
+        <div className="settings-row">
+          <span>{t("extSelfTest")}</span>
+          {selfTest && (
+            <span className={selfTest.ok ? "" : "error-text"}>
+              {selfTest.ok
+                ? t("extSelfTestOk")
+                : t("extSelfTestFail", { detail: selfTest.detail })}
+            </span>
+          )}
+          <button
+            className="btn secondary"
+            onClick={() => void runSelfTest()}
+            disabled={busy !== null}
+          >
+            {busy === "selftest" ? t("extSelfTesting") : t("extSelfTest")}
+          </button>
+        </div>
+
+        <div className="settings-row">
+          <span>{t("extManifest")}</span>
+          <input className="dir-input" value={ext?.manifestPath ?? ""} readOnly dir="ltr" />
+          <button
+            className="btn secondary"
+            onClick={() => ext && void copyExtension(ext.manifestPath)}
+            disabled={!ext}
+          >
+            {t("copyPath")}
+          </button>
+        </div>
+
+        <h3 style={{ marginTop: 24 }}>{t("extIdsTitle")}</h3>
+        <div className="settings-row">
+          <span>{t("extChromeId")}</span>
+          <code className="muted">{ext?.chromeId ?? ""}</code>
+          <button
+            className="btn secondary"
+            onClick={() => ext && void copyExtension(ext.chromeId)}
+            disabled={!ext}
+          >
+            {t("copy")}
+          </button>
+        </div>
+        <div className="settings-row">
+          <span>{t("extFirefoxId")}</span>
+          <code className="muted">{ext?.firefoxId ?? ""}</code>
+          <button
+            className="btn secondary"
+            onClick={() => ext && void copyExtension(ext.firefoxId)}
+            disabled={!ext}
+          >
+            {t("copy")}
+          </button>
+        </div>
+
+        <h3 style={{ marginTop: 24 }}>{t("extInstallTitle")}</h3>
+        <pre className="ext-steps">{t("extInstallChromium")}</pre>
+        {ext?.chromeFolder ? (
+          <div className="settings-row">
+            <span>{t("extFolder")}</span>
+            <span className="folder-hint" dir="ltr" title={ext.chromeFolder}>
+              {shortFolder(ext.chromeFolder)}
+            </span>
+            <button
+              className="btn secondary"
+              onClick={() => void showExtensionFolder(ext.chromeFolder!)}
+            >
+              {t("openFolder")}
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() => void copyExtension(ext.chromeFolder!)}
+            >
+              {t("extCopyFolder")}
+            </button>
+          </div>
+        ) : (
+          <p className="muted small" style={{ marginTop: 8 }}>
+            {t("extFolderMissing")}
+          </p>
+        )}
+
+        <h3 style={{ marginTop: 24 }}>{t("extInstallTitleFf")}</h3>
+        <pre className="ext-steps">{t("extInstallFirefox")}</pre>
+        {ext?.firefoxFolder ? (
+          <div className="settings-row">
+            <span>{t("extFolder")}</span>
+            <span className="folder-hint" dir="ltr" title={ext.firefoxFolder}>
+              {shortFolder(ext.firefoxFolder)}
+            </span>
+            <button
+              className="btn secondary"
+              onClick={() => void showExtensionFolder(ext.firefoxFolder!)}
+            >
+              {t("openFolder")}
+            </button>
+            <button
+              className="btn secondary"
+              onClick={() => void copyExtension(ext.firefoxFolder!)}
+            >
+              {t("extCopyFolder")}
+            </button>
+          </div>
+        ) : (
+          <p className="muted small" style={{ marginTop: 8 }}>
+            {t("extFolderMissing")}
+          </p>
+        )}
       </section>
       )}
 

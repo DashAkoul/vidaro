@@ -149,7 +149,7 @@ function restorePrefs() {
 
   if (format) {
     const group = document.getElementById("quality-group");
-    if (group) group.style.display = format.value === "mp3" ? "none" : "block";
+    if (group) group.style.display = format.value === "mp3" ? "none" : "flex";
   }
 }
 
@@ -177,7 +177,7 @@ function bindEvents() {
   if (format) {
     format.addEventListener("change", () => {
       const group = document.getElementById("quality-group");
-      if (group) group.style.display = format.value === "mp3" ? "none" : "block";
+      if (group) group.style.display = format.value === "mp3" ? "none" : "flex";
       savePrefs();
     });
   }

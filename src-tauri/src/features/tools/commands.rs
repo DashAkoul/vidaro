@@ -26,10 +26,7 @@ pub async fn ensure_binaries(
 }
 
 #[tauri::command]
-pub async fn update_ytdlp(
-    app: AppHandle,
-    tools: State<'_, ToolManager>,
-) -> AppResult<String> {
+pub async fn update_ytdlp(app: AppHandle, tools: State<'_, ToolManager>) -> AppResult<String> {
     tools.update_ytdlp(&app).await
 }
 

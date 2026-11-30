@@ -137,10 +137,7 @@ fn replace_binary(tmp: &Path, dest: &Path) -> AppResult<()> {
                 #[cfg(unix)]
                 {
                     use std::os::unix::fs::PermissionsExt;
-                    let _ = std::fs::set_permissions(
-                        dest,
-                        std::fs::Permissions::from_mode(0o755),
-                    );
+                    let _ = std::fs::set_permissions(dest, std::fs::Permissions::from_mode(0o755));
                 }
                 return Ok(());
             }
@@ -194,7 +191,11 @@ async fn download_once(
     }
 
     let remaining = response.content_length().unwrap_or(0);
-    let total = if resuming { received + remaining } else { remaining };
+    let total = if resuming {
+        received + remaining
+    } else {
+        remaining
+    };
 
     let mut file = std::fs::OpenOptions::new()
         .create(true)

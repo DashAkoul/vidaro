@@ -7,7 +7,11 @@ fn main() {
     // create a window or take the single-instance slot: it is a headless relay
     // that forwards messages to the running app over a loopback socket.
     let args: Vec<String> = std::env::args().collect();
-    if vidaro_lib::is_native_host_invocation(&args) {
+    let is_host = vidaro_lib::is_native_host_invocation(&args);
+    if args.len() > 1 {
+        vidaro_lib::log_native_launch(if is_host { "host" } else { "gui" });
+    }
+    if is_host {
         vidaro_lib::run_native_host();
     }
 

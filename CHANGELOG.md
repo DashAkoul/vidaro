@@ -64,7 +64,10 @@ the app.
   `vidaro-extension-firefox-<v>.zip`. A keyless
   `vidaro-extension-chrome-store-<v>.zip` is produced for the Chrome Web
   Store; after its first upload, add the Store-assigned item id to
-  `CHROME_EXTENSION_IDS` and rebuild the app.
+  `CHROME_EXTENSION_IDS` and rebuild the app. The Firefox manifest declares
+  AMO's required `data_collection_permissions` (`browsingActivity`,
+  `websiteContent`) for the local native-app handoff, and requires Firefox
+  140+ so the built-in consent prompt is available.
 - **Privacy policy and public pages.** The repository now contains
   `PRIVACY.md` and a GitHub Pages site with the same policy, ready to use in
   the Chrome Web Store and Firefox AMO listings.

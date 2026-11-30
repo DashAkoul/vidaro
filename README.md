@@ -118,6 +118,10 @@ unzip it, then:
 
 Firefox identifies the extension as `vidaro@dashakoul.dev` (declared in
 `browser_specific_settings`), which is the id the native host allow-list uses.
+The package also declares AMO's `data_collection_permissions` for
+`browsingActivity` and `websiteContent`: the current URL and title are handed
+to the local Vidaro app, not to a remote server. It targets Firefox 140+ so the
+built-in consent prompt is available.
 
 ### What it can do
 

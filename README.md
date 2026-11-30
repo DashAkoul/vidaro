@@ -58,8 +58,8 @@ folder on first run, or from **Settings → Download tools**.
 ## Browser extension
 
 The extension adds a **Download with Vidaro** button to YouTube, a context-menu
-entry, and a toolbar popup. It talks to the desktop app over native messaging,
-so the app must be running.
+entry, and a toolbar popup. It talks to the desktop app over native messaging;
+if Vidaro is closed, the native host starts it and forwards the request.
 
 ### Extension screenshots
 

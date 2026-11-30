@@ -59,6 +59,8 @@ the app.
   the loopback bridge end to end.
 - The installers bundle the unpacked extension packages, so the paths shown in
   settings exist after installation.
+- Extension icons now carry the exact 16, 32, 48 and 128 pixel sizes
+  declared in the manifest, instead of four copies of the 96 px image.
 - The release now ships ready-to-install zips:
   `vidaro-extension-chromium-<v>.zip` (Chrome/Edge/Brave/Vivaldi/Opera) and
   `vidaro-extension-firefox-<v>.zip`. A keyless

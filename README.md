@@ -3,7 +3,7 @@
 A desktop YouTube downloader for Windows, macOS and Linux — built with
 Tauri 2 (Rust) + React + TypeScript.
 
-![version](https://img.shields.io/badge/version-2.2.2-00a8ff)
+![version](https://img.shields.io/badge/version-2.2.3-00a8ff)
 ![platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-00a8ff)
 
 ---
@@ -61,6 +61,14 @@ The extension adds a **Download with Vidaro** button to YouTube, a context-menu
 entry, and a toolbar popup. It talks to the desktop app over native messaging,
 so the app must be running.
 
+### Extension screenshots
+
+| Toolbar popup | In-page quality picker |
+| --- | --- |
+| ![The Vidaro toolbar popup on a YouTube video](docs/screenshots/extension-popup.webp) | ![The quality picker over a YouTube video](docs/screenshots/extension-picker.webp) |
+
+![The Download with Vidaro button under a YouTube video title](docs/screenshots/extension-button.webp)
+
 ### How the connection works
 
 ```
@@ -77,11 +85,14 @@ running app over a loopback socket. Registration is automatic: on every start
 the app writes the host manifest and points Chrome, Chromium, Edge, Brave,
 Vivaldi, Opera and Firefox at it.
 
-### Install (Chrome / Edge / Brave)
+### Install (Chrome / Edge / Brave / Vivaldi / Opera)
 
-1. Run `npm run ext:build` — this writes `extensions/dist/chrome`.
-2. Open `chrome://extensions`, enable **Developer mode**.
-3. **Load unpacked** → select `extensions/dist/chrome`.
+Download `vidaro-extension-chromium-<version>.zip` from the latest release,
+unzip it, then:
+
+1. Open `chrome://extensions`, enable **Developer mode**.
+2. **Load unpacked** → select the `chrome` folder from the zip, or the
+   bundled folder shown in **Settings → Browser extension**.
 
 The manifest carries a fixed `key`, so the extension id stays
 `noaejgifefjnfjjedhghmejpnfmmmkfb` regardless of where the folder lives. That id
@@ -90,9 +101,13 @@ link keeps working.
 
 ### Install (Firefox)
 
-1. Run `npm run ext:build`.
-2. Open `about:debugging#/runtime/this-firefox`.
-3. **Load Temporary Add-on** → pick `extensions/dist/firefox/manifest.json`.
+Download `vidaro-extension-firefox-<version>.zip` from the latest release,
+unzip it, then:
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. **Load Temporary Add-on** → pick `manifest.json` inside the `firefox`
+   folder from the zip, or in the bundled folder shown in **Settings →
+   Browser extension**.
 
 Firefox identifies the extension as `vidaro@dashakoul.dev` (declared in
 `browser_specific_settings`), which is the id the native host allow-list uses.
@@ -101,11 +116,15 @@ Firefox identifies the extension as `vidaro@dashakoul.dev` (declared in
 
 | Action | Where |
 | --- | --- |
-| Download the current page | Popup → **Download**, or the button next to the video title |
+| Download a video | The button next to the title (or any row button) → pick format & quality → **Add to queue** |
 | Download a linked video | Right-click a link → **Download with Vidaro** |
-| Pick quality / audio-only | Popup → Format and Quality |
+| Pick quality / audio-only | The in-page picker modal, or the toolbar popup |
+| Download a whole playlist | The “⬇ Vidaro — playlist” button on watch pages with a playlist, or on the playlist page |
+| Download a whole channel | The “⬇ Vidaro — channel” button next to the channel tabs |
 | Watch progress | The injected button shows live percentage and final state |
+| Closed app | Clicking a button starts Vidaro and sends the download |
 | Open the app | Popup → **Open in Vidaro App** |
+| Verify the connection | App → Settings → **Browser extension** → Run connection test |
 
 ---
 
@@ -232,6 +251,19 @@ session once: Settings → YouTube account → **Import session from browser**
 (Firefox is the only readable one on Windows) or **Paste cookies.txt**, and
 afterwards no browser is needed at all. The details and every other symptom
 are in [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+---
+
+## Privacy
+
+Vidaro keeps downloads, history, settings and imported YouTube cookies on your
+computer. The browser extension passes the current YouTube page address and
+title only to the locally installed app over native messaging; no analytics or
+telemetry is involved.
+
+Read the full [privacy policy](https://dashakoul.github.io/vidaro/privacy.html)
+(also available as [PRIVACY.md](PRIVACY.md)). Questions:
+[akouldash@outlook.com](mailto:akouldash@outlook.com).
 
 ---
 

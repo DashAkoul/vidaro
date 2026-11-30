@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Vidaro — YouTube downloader</title>
+<meta name='description' content='Vidaro is a desktop YouTube downloader for Windows, macOS and Linux, with a companion browser extension.'>
+<style>
+  :root { color-scheme: light dark; --bg:#f4f7fb; --card:#fff; --text:#111827; --muted:#5b6678; --line:#dde4ee; --accent:#0a84ff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1218; --card:#171b23; --text:#eef2f8; --muted:#9ba6b8; --line:#2a3140; --accent:#4da3ff; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.7 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; }
+  main { width:min(720px,100%); margin:0 auto; padding:64px 24px 80px; }
+  .brand { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:14px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; }
+  .dot { width:12px; height:12px; border-radius:4px; background:var(--accent); }
+  h1 { margin:18px 0 10px; font-size:clamp(34px,6vw,52px); line-height:1.1; letter-spacing:-.03em; }
+  .lead { margin:0 0 26px; color:var(--muted); font-size:19px; max-width:56ch; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 30px; }
+  .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:20px; }
+  .button { display:inline-block; padding:10px 16px; border-radius:9px; background:var(--accent); color:#fff; text-decoration:none; font-weight:600; font-size:14px; }
+  .button.secondary { background:transparent; color:var(--text); border:1px solid var(--line); }
+  p { margin:0 0 14px; }
+  ul { margin:0; padding-left:20px; color:var(--muted); }
+  li { margin:6px 0; }
+  a { color:var(--accent); }
+  footer { margin-top:24px; color:var(--muted); font-size:14px; }
+  @media (max-width:520px) { main { padding:40px 18px 56px; } .card { padding:22px 20px; border-radius:13px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class='brand'><span class='dot'></span> Vidaro</div>
+  <h1>A quiet YouTube downloader.</h1>
+  <p class='lead'>Queue videos, playlists and whole channels in MP4 or MP3. The companion extension sends the page you are watching straight to the desktop app.</p>
+  <div class='card'>
+    <p><strong>Desktop app</strong> for Windows, macOS and Linux. The browser extension works with Chrome, Edge and Firefox.</p>
+    <ul>
+      <li>MP4 from 360p to 4K, or MP3 with cover art</li>
+      <li>Queue, resume, schedule and history</li>
+      <li>No account, no analytics, no tracking</li>
+    </ul>
+    <div class='actions'>
+      <a class='button' href='https://github.com/DashAkoul/vidaro/releases'>Download Vidaro</a>
+      <a class='button secondary' href='https://github.com/DashAkoul/vidaro'>Source on GitHub</a>
+      <a class='button secondary' href='./privacy.html'>Privacy policy</a>
+    </div>
+  </div>
+  <footer>Vidaro is an independent project. Download only content you have the rights to.</footer>
+</main>
+</body>
+</html>

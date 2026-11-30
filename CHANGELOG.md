@@ -8,6 +8,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Headline |
 | --- | --- | --- |
+| [2.2.3](#223--2026-11-30) | 2026-11-30 | Extension plumbing verified end to end; channel & playlist buttons; self-test in settings |
 | [2.2.2](#222--2026-11-27) | 2026-11-27 | Minimal interface, English only, native packages for every Linux family |
 | [2.2.1](#221--2026-11-27) | 2026-11-27 | Settings organised into tabs; honest browser-cookie diagnosis |
 | [2.2.0](#220--2026-11-26) | 2026-11-26 | Survive YouTube bot checks; keep non-Latin file names |
@@ -24,6 +25,65 @@ versioning follows [Semantic Versioning](https://semver.org/).
 | [1.1.0](#110--2025-09-27) | 2025-09-27 | Pre-rewrite release |
 | [0.2.0](#020--2025-09-20) | 2025-09-20 | Early prototype |
 | [0.1.0](#010--2025-09-13) | 2025-09-13 | First release |
+
+---
+
+## [2.2.3] — 2026-11-30
+
+The browser-extension path was traced end to end (popup → native host relay →
+loopback bridge → queue) and every link in it can now be verified from inside
+the app.
+
+### Added
+
+- **In-page download picker.** Every injected button (video, playlist row,
+  playlist, channel) opens a small modal on the page with the video title,
+  a Video/Audio-MP3 switch and a quality list (Best → 360p). The request is
+  sent with the chosen options and the real title, so the queue shows proper
+  names instead of "Untitled".
+- **Playlist download from a watch page.** When a video is opened through a
+  playlist, a “⬇ Vidaro — playlist” button sits next to the video button and
+  queues the whole list.
+- **Whole playlists and channels.** The app now walks a playlist or channel
+  URL to the end (`--no-playlist` no longer applies) into a numbered folder
+  named after the list, grouped in the queue under that name.
+- **The extension starts the app.** When a download is clicked while Vidaro
+  is closed, the native host launches the GUI and forwards the request —
+  no more "Vidaro unavailable" from a closed app.
+- Channel pages get a “⬇ Vidaro — channel” button next to the tab bar;
+  playlist pages get the same next to the header.
+- **Settings → Browser extension tab.** Shows how many browsers the host
+  manifest is registered for, the bridge state, the fixed extension IDs with
+  copy buttons, the per-browser install steps, and a **Run connection test**
+  button that launches the native host exactly as a browser would and pings
+  the loopback bridge end to end.
+- The installers bundle the unpacked extension packages, so the paths shown in
+  settings exist after installation.
+- The release now ships ready-to-install zips:
+  `vidaro-extension-chromium-<v>.zip` (Chrome/Edge/Brave/Vivaldi/Opera) and
+  `vidaro-extension-firefox-<v>.zip`.
+- **Privacy policy and public pages.** The repository now contains
+  `PRIVACY.md` and a GitHub Pages site with the same policy, ready to use in
+  the Chrome Web Store and Firefox AMO listings.
+- README gained extension screenshots: the toolbar popup, the in-page quality
+  picker and the button under a YouTube title.
+
+### Fixed
+
+- Video rows inside playlist panels also get buttons now.
+- The popup no longer shows a version string.
+- The popup's **Quality** field stays below its label when saved preferences
+  are restored, instead of sitting beside it.
+- **Settings → Browser extension** shows each extension folder as a compact
+  row (`…\extensions\chrome`) with **Show in folder** and **Copy folder path**,
+  instead of printing a machine-specific absolute path inside the instructions.
+  Copy and open still use the real full path.
+- The Shorts download button now has a solid blue circle, a white SVG icon and
+  a readable label, so it is visible before hovering on both light and dark
+  frames instead of blending into the video.
+- A JavaScript runtime that is present but cannot start (for example Node with
+  `0xc0000142`) is detected at launch; Vidaro then installs its managed Deno
+  build instead of failing YouTube's player challenge.
 
 ---
 

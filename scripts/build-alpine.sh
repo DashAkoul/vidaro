@@ -24,6 +24,10 @@ echo "== building the frontend"
 npm ci
 npm run build
 
+# The Tauri bundle embeds these folders, so they must exist before cargo build.
+echo "== building the browser extension resources"
+node extensions/build.mjs
+
 echo "== compiling the Rust binary against musl"
 cd src-tauri
 cargo build --release
@@ -43,6 +47,9 @@ cp src-tauri/target/release/vidaro "$HOME_B/apk/vidaro/"
 cp packaging/vidaro.desktop "$HOME_B/apk/vidaro/"
 cp src-tauri/icons/32x32.png "$HOME_B/apk/vidaro/vidaro-32.png"
 cp src-tauri/icons/128x128.png "$HOME_B/apk/vidaro/vidaro-128.png"
+mkdir -p "$HOME_B/apk/vidaro/extensions"
+cp -R extensions/dist/chrome "$HOME_B/apk/vidaro/extensions/chrome"
+cp -R extensions/dist/firefox "$HOME_B/apk/vidaro/extensions/firefox"
 cp LICENSE "$HOME_B/apk/vidaro/LICENSE" 2>/dev/null || true
 
 cat > "$HOME_B/apk/vidaro/APKBUILD" <<APKEOF
@@ -65,6 +72,7 @@ prepare() {
 	cp "\$startdir"/vidaro.desktop "\$srcdir"/vidaro.desktop
 	cp "\$startdir"/vidaro-32.png "\$srcdir"/vidaro-32.png
 	cp "\$startdir"/vidaro-128.png "\$srcdir"/vidaro-128.png
+	cp -R "\$startdir"/extensions "\$srcdir"/extensions
 }
 
 build() {
@@ -79,6 +87,9 @@ package() {
 		"\$pkgdir"/usr/share/icons/hicolor/32x32/apps/vidaro.png
 	install -Dm644 "\$srcdir"/vidaro-128.png \
 		"\$pkgdir"/usr/share/icons/hicolor/128x128/apps/vidaro.png
+	install -d "\$pkgdir"/usr/lib/vidaro/extensions
+	cp -R "\$srcdir"/extensions/chrome "\$pkgdir"/usr/lib/vidaro/extensions/chrome
+	cp -R "\$srcdir"/extensions/firefox "\$pkgdir"/usr/lib/vidaro/extensions/firefox
 }
 APKEOF
 

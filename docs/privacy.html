@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang='en'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Privacy Policy — Vidaro</title>
+<meta name='description' content='Vidaro privacy policy: downloads, history, cookies and the browser extension stay on your computer.'>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f4f7fb;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #5b6678;
+    --line: #dde4ee;
+    --accent: #0a84ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1218;
+      --card: #171b23;
+      --text: #eef2f8;
+      --muted: #9ba6b8;
+      --line: #2a3140;
+      --accent: #4da3ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.7 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  main {
+    width: min(780px, 100%);
+    margin: 0 auto;
+    padding: 56px 24px 72px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  h1 {
+    margin: 18px 0 8px;
+    font-size: clamp(30px, 5vw, 44px);
+    line-height: 1.15;
+    letter-spacing: -.02em;
+  }
+  .lead {
+    margin: 0 0 28px;
+    color: var(--muted);
+    font-size: 18px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 28px 30px;
+  }
+  h2 {
+    margin: 30px 0 10px;
+    font-size: 19px;
+    line-height: 1.35;
+  }
+  h2:first-child { margin-top: 0; }
+  p { margin: 0 0 14px; }
+  ul { margin: 0 0 16px; padding-left: 22px; }
+  li { margin: 6px 0; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+  code {
+    font: 90% ui-monospace, SFMono-Regular, Consolas, monospace;
+    background: color-mix(in srgb, var(--line) 55%, transparent);
+    padding: 2px 5px;
+    border-radius: 5px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+  footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  footer a { margin-right: 14px; }
+  @media (max-width: 520px) {
+    main { padding: 36px 18px 56px; }
+    .card { padding: 22px 20px; border-radius: 13px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class='brand'><span class='dot'></span> Vidaro</div>
+  <h1>Privacy Policy</h1>
+  <p class='lead'>Downloads, history, settings and cookies stay on your computer.</p>
+  <p class='meta'>Last updated: 30 November 2026 · Applies to the Vidaro desktop app and its Chrome, Edge and Firefox extensions.</p>
+
+  <div class='card'>
+    <h2>The short version</h2>
+    <ul>
+      <li>Vidaro has no account, cloud service, analytics or advertising.</li>
+      <li>Downloads and metadata requests go from your computer to YouTube.</li>
+      <li>The browser extension sends the current YouTube page address and title only to the Vidaro app on the same computer, over native messaging.</li>
+      <li>Imported YouTube cookies stay local and are used only to make YouTube requests for you.</li>
+      <li>The developer operates no server that collects personal data.</li>
+    </ul>
+
+    <h2>What stays on your device</h2>
+    <p>Vidaro stores its queue, history, settings, optional YouTube session, startup log and the paths of downloaded files in its local application-data folder. Downloads are written to the folder you choose. None of this is uploaded to the developer.</p>
+
+    <h2>The browser extension</h2>
+    <p>The extension runs only on YouTube pages. It reads the page address and title so it can show the Vidaro button and picker. When you click a Vidaro button, use the popup, or choose a format and quality, it sends that information to the Vidaro app on the same computer. It does not send it to the developer or any third party.</p>
+    <p>It does not read other websites, your browsing history, passwords or download contents. Its preferences are stored locally by the browser.</p>
+
+    <h2>YouTube cookies and sessions</h2>
+    <p>Some videos need a signed-in session. If you import cookies or a <code>cookies.txt</code>, Vidaro stores that session locally and sends it only to YouTube as part of your requests. The developer never receives it. You can remove it in Settings or by deleting the app's data.</p>
+
+    <h2>Network connections</h2>
+    <p>Vidaro connects to YouTube, directly or through the proxy you configure, to fetch video information and media. It may also contact the release hosts for yt-dlp, ffmpeg and Deno when installing or updating those tools. Those services receive ordinary network information such as your IP address, user agent and requested URL under their own policies.</p>
+    <p>Vidaro adds no analytics, advertising identifiers, tracking pixels or telemetry to these requests.</p>
+
+    <h2>What Vidaro does not do</h2>
+    <ul>
+      <li>It does not sell or rent personal data.</li>
+      <li>It does not use data for advertising or profiling.</li>
+      <li>It does not collect a list of the videos you download.</li>
+      <li>It does not receive your cookies or downloaded files.</li>
+    </ul>
+
+    <h2>Retention and deletion</h2>
+    <p>Everything described above stays on your computer until you delete it. Uninstalling may leave the application-data folder and downloaded files in place, so remove those folders for a complete deletion. Removing the extension clears its local preferences.</p>
+
+    <h2>Third-party services</h2>
+    <p>Vidaro interacts with YouTube and with the projects that provide its download tools. Their privacy practices are their own. If you configure a proxy, that operator can see the traffic it carries.</p>
+
+    <h2>Children</h2>
+    <p>Vidaro is not directed to children under 13, and the developer does not knowingly collect data from children.</p>
+
+    <h2>Changes and contact</h2>
+    <p>If this policy changes, the updated version will be published here and in the repository with a new date. Questions: <a href='mailto:akouldash@outlook.com'>akouldash@outlook.com</a>.</p>
+  </div>
+
+  <footer>
+    <a href='https://github.com/DashAkoul/vidaro'>GitHub</a>
+    <a href='https://github.com/DashAkoul/vidaro/blob/master/PRIVACY.md'>Privacy policy source</a>
+    <a href='https://github.com/DashAkoul/vidaro/releases'>Releases</a>
+  </footer>
+</main>
+</body>
+</html>

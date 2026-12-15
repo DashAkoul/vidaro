@@ -49,8 +49,15 @@ pub fn run() {
         // The updater is signed with the key stored in GitHub Actions secrets.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            crate::features::system::window::show_main_window(app);
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // A hidden launch (autostart, or the browser relay) must not pop
+            // the window up over the user.
+            if !args
+                .iter()
+                .any(|arg| arg == "--hidden" || arg == "--autostart")
+            {
+                crate::features::system::window::show_main_window(app);
+            }
         }))
         .setup(move |app| {
             let handle = app.handle().clone();

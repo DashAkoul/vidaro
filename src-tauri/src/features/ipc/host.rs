@@ -137,8 +137,14 @@ fn forward(paths: &AppPaths, request: &str) -> String {
         }
     }
 
-    // The bridge file was stale or unreachable: bring the GUI up and wait for
-    // it to publish new coordinates.
+    // A ping comes on every browser start and popup open. It must never start
+    // the app: the extension just shows "not running" instead.
+    if !wakes_gui(&parsed) {
+        return error("Vidaro is not running");
+    }
+
+    // The bridge file was stale or unreachable: start the GUI in the tray and
+    // wait for it to publish new coordinates.
     let started_at = std::time::SystemTime::now();
     if spawn_gui() {
         if let Some(info) = wait_fresh_bridge(paths, started_at, std::time::Duration::from_secs(15))
@@ -183,7 +189,14 @@ fn try_bridge(info: &bridge::BridgeInfo, parsed: &serde_json::Value) -> Option<S
     Some(reply)
 }
 
-/// Launch the GUI process, detached from this relay's process group.
+/// Whether a request is allowed to start the GUI when it is not running.
+/// Only real actions do; a ping or a status check must stay silent.
+fn wakes_gui(message: &serde_json::Value) -> bool {
+    message.get("type").and_then(|v| v.as_str()) != Some("ping")
+}
+
+/// Launch the GUI process hidden (tray only), detached from this relay's
+/// process group.
 fn spawn_gui() -> bool {
     let Ok(exe) = std::env::current_exe() else {
         return false;
@@ -195,6 +208,7 @@ fn spawn_gui() -> bool {
         const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         std::process::Command::new(&exe)
+            .arg("--hidden")
             .creation_flags(CREATE_BREAKAWAY_FROM_JOB | DETACHED_PROCESS)
             .spawn()
             .is_ok()
@@ -204,6 +218,7 @@ fn spawn_gui() -> bool {
     {
         use std::os::unix::process::CommandExt;
         std::process::Command::new(&exe)
+            .arg("--hidden")
             .process_group(0)
             .spawn()
             .is_ok()
@@ -287,6 +302,13 @@ mod tests {
             r"C:\Apps\vidaro.exe",
             "vidaro@dashakoul.dev",
         ])));
+    }
+
+    #[test]
+    fn pings_never_wake_the_gui() {
+        assert!(!super::wakes_gui(&serde_json::json!({ "type": "ping" })));
+        assert!(super::wakes_gui(&serde_json::json!({ "type": "show" })));
+        assert!(super::wakes_gui(&serde_json::json!({ "type": "download" })));
     }
 
     #[test]

@@ -8,6 +8,7 @@ versioning follows [Semantic Versioning](https://semver.org/).
 
 | Version | Date | Headline |
 | --- | --- | --- |
+| [2.4.1](#241--2026-12-14) | 2026-12-14 | Browser requests no longer open the window |
 | [2.4.0](#240--2026-12-01) | 2026-12-01 | Signed in-app updates, frontend tests and lint, version sync |
 | [2.2.3](#223--2026-11-30) | 2026-11-30 | Extension plumbing verified end to end; channel & playlist buttons; self-test in settings |
 | [2.2.2](#222--2026-11-27) | 2026-11-27 | Minimal interface, English only, native packages for every Linux family |
@@ -26,6 +27,21 @@ versioning follows [Semantic Versioning](https://semver.org/).
 | [1.1.0](#110--2025-09-27) | 2025-09-27 | Pre-rewrite release |
 | [0.2.0](#020--2025-09-20) | 2025-09-20 | Early prototype |
 | [0.1.0](#010--2025-09-13) | 2025-09-13 | First release |
+
+---
+
+## [2.4.1] — 2026-12-14
+
+The browser extension works in the background: it no longer brings the app
+window up on its own.
+
+### Fixed
+
+- Extension pings (the popup opening, the extension starting) never start the
+  app window. When the app is not running they now get a plain "not running"
+  reply instead of launching a visible window.
+- A browser-started app instance now comes up hidden in the tray.
+- Only an explicit "show" request from the extension brings the window up.
 
 ---
 
